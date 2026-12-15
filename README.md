@@ -89,14 +89,14 @@ If you installed DrePilot in your personal Applications folder, use `~/Applicati
 ### Desktop and Notification Centre widgets
 
 <p align="center">
-  <a href="docs/assets/widget-small.webp"><img src="docs/assets/widget-small.webp" width="18%" alt="Small widget showing a room reading of 19.4°C and an Eco target of 21°C"></a>
-  &nbsp;
-  <a href="docs/assets/widget-medium.webp"><img src="docs/assets/widget-medium.webp" width="38%" alt="Medium widget with the room temperature, target and heater countdown end time"></a>
-  &nbsp;
-  <a href="docs/assets/widget-large.webp"><img src="docs/assets/widget-large.webp" width="38%" alt="Large dark widget with the last 24 hours of room temperature and the low and high readings"></a>
+  <a href="docs/assets/widgets.webp"><img src="docs/assets/widgets.webp" width="100%" alt="DrePilot widgets in all three sizes, showing a room temperature of 19.4°C, the Eco target, a heater timer and the 24-hour room temperature chart"></a>
 </p>
 
-Open DrePilot once, then search for **DrePilot** in **Edit Widgets**. The small widget shows the last confirmed reading and mode. Medium adds timer details. Large adds a 24-hour chart you can click to open History. Click elsewhere on a widget to open Controls.
+Open DrePilot once, then search for **DrePilot** in **Edit Widgets**.
+
+- [Small](docs/assets/widget-small.webp) shows the last confirmed room reading and mode.
+- [Medium](docs/assets/widget-medium.webp) adds the timer and shows whether the Mac or the heater runs it.
+- [Large](docs/assets/widget-large.webp) adds a 24-hour chart. Click the chart to open History or the rest of the widget to open Controls.
 
 macOS schedules widget updates. Check the **Read** time to see when the heater last reported. [Widget setup and privacy](Documentation/Guide.md#desktop-and-notification-centre-widgets)
 
