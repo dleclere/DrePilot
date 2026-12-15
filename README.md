@@ -8,7 +8,7 @@
 A native SwiftUI menu bar app for room temperature, Eco controls and heating activity.</p>
 
 <p align="center">
-  <a href="https://github.com/dleclere/DrePilot/releases/download/v1.7.1/DrePilot-1.7.1.zip"><strong>Download DrePilot 1.7.1 for Mac</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/dleclere/DrePilot/releases/download/v1.8.4/DrePilot-1.8.4.zip"><strong>Download DrePilot 1.8.4 for Mac</strong></a> &nbsp; · &nbsp;
   <a href="https://dleclere.github.io/DrePilot/">Try the demo</a> &nbsp; · &nbsp;
   <a href="Documentation/Guide.md">User guide</a> &nbsp; · &nbsp;
   <a href="https://github.com/dleclere/DrePilot/releases">Release notes</a>
@@ -27,9 +27,9 @@ A native SwiftUI menu bar app for room temperature, Eco controls and heating act
 
 ## Install DrePilot
 
-1. [Download the Mac app](https://github.com/dleclere/DrePilot/releases/download/v1.7.1/DrePilot-1.7.1.zip). If you see a ZIP file in Downloads, double-click it to extract **DrePilot**.
+1. [Download the Mac app](https://github.com/dleclere/DrePilot/releases/download/v1.8.4/DrePilot-1.8.4.zip). If you see a ZIP file in Downloads, double-click it to extract **DrePilot**.
 2. If you’re upgrading, quit the previous version. Drag **DrePilot** into **Applications** and open it.
-3. Click the **three heat waves** in the menu bar and choose **Sign In**. The linked 1.7.1 download calls this **Open DrePilot**. DrePilot starts in the menu bar without a window or Dock icon.
+3. Click the **three heat waves** in the menu bar and choose **Sign In**. DrePilot starts in the menu bar without a window or Dock icon.
 4. Choose **Try offline preview** to explore with simulated readings, or sign in with the Dreo account you used to pair your heater. For UK accounts, choose **Europe (UK / EU)**.
 
 **Upgrading from 1.7.0?** The signing identity changed in 1.7.1. macOS may ask for permission to restore each saved Dreo session from Keychain. Check that the request comes from DrePilot before approving it. If your readings are already updating, no action is needed.
@@ -37,14 +37,14 @@ A native SwiftUI menu bar app for room temperature, Eco controls and heating act
 <details>
 <summary>Verify the download and Apple notarization (optional)</summary>
 
-To check the ZIP, save the [SHA-256 checksum file](https://github.com/dleclere/DrePilot/releases/download/v1.7.1/DrePilot-1.7.1.zip.sha256) alongside the original ZIP in Downloads. Run these commands in Terminal.
+To check the ZIP, save the [SHA-256 checksum file](https://github.com/dleclere/DrePilot/releases/download/v1.8.4/DrePilot-1.8.4.zip.sha256) alongside the original ZIP in Downloads. Run these commands in Terminal.
 
 ```sh
 cd ~/Downloads
-shasum -a 256 -c DrePilot-1.7.1.zip.sha256
+shasum -a 256 -c DrePilot-1.8.4.zip.sha256
 ```
 
-The expected result is `DrePilot-1.7.1.zip: OK`.
+The expected result is `DrePilot-1.8.4.zip: OK`.
 
 To check the installed app with macOS Gatekeeper, run the following command.
 
@@ -62,7 +62,7 @@ If you installed DrePilot in your personal Applications folder, use `~/Applicati
 
 | Feature | How it works |
 | --- | --- |
-| Menu bar controls | Click the icon for the quick heater panel. See the room temperature, adjust the Eco target or turn off the heater. From 1.7.4, switch between Eco, heat levels and Fan, and adjust supported fan speeds directly in the panel. Starting the heater requires confirmation. |
+| Menu bar controls | Click the icon for the quick heater panel. See the room temperature, adjust the Eco target or turn off the heater. Switch between Eco, heat levels and Fan, and adjust supported fan speeds directly in the panel. Starting the heater requires confirmation. |
 | Heating indicator | The waves turn orange when the heater reports an active element. They return to neutral when the element rests or the reading gets stale. |
 | Full controls | Choose Eco, H1–H3 or fan only. Adjust the target in whole degrees Celsius or fine 1°F steps. Changes appear immediately and roll back on failure. |
 | Timers and alerts | Set a supported heater countdown or a Mac timer. Enable alerts for a rapid temperature drop or a cold room. |
@@ -76,8 +76,8 @@ If you installed DrePilot in your personal Applications folder, use `~/Applicati
 
 ### Make the menu bar yours
 
-- From 1.8.3, right-click or Control-click the menu bar icon for **Advanced Controls**, **Refresh**, **Settings…** and **Quit DrePilot**. Open Settings here or press **⌘,** to choose whether to show room temperature or open DrePilot at login. In versions before 1.7.3, use **Timer &amp; alerts → Mac display**.
-- In 1.8.4, press **⌘O** from the quick panel for Advanced Controls. If you have more than one heater, click the heater name to switch between them.
+- Right-click or Control-click the menu bar icon for **Advanced Controls**, **Refresh**, **Settings…** and **Quit DrePilot**. Open Settings here or press **⌘,** to choose whether to show room temperature or open DrePilot at login.
+- Press **⌘O** from the quick panel for Advanced Controls. If you have more than one heater, click the heater name to switch between them.
 - For the orange heating indicator, choose **Device → Connect Dreo Home**. The optional second sign-in enables activity reports and extra controls on the Atom 316S. Cloud updates can take a moment.
 - Close the window to keep DrePilot in the menu bar. A Mac timer needs DrePilot running on an awake, online Mac. A confirmed heater countdown runs on the heater itself.
 
@@ -85,17 +85,17 @@ If you installed DrePilot in your personal Applications folder, use `~/Applicati
 
 ### Desktop and Notification Centre widgets
 
-Signed builds from 1.8.0 include small, medium and large widgets. Search for **DrePilot** in **Edit Widgets** after opening the app once. Click a widget to open Controls, or click the 24-hour chart on the large widget to open History. macOS schedules updates. The time of the last confirmed reading appears on each connected widget. [Widget setup and privacy](Documentation/Guide.md#desktop-and-notification-centre-widgets)
+Choose a small, medium or large widget. Search for **DrePilot** in **Edit Widgets** after opening the app once. Click a widget to open Controls, or click the 24-hour chart on the large widget to open History. macOS schedules updates. The time of the last confirmed reading appears on each connected widget. [Widget setup and privacy](Documentation/Guide.md#desktop-and-notification-centre-widgets)
 
 ## Privacy and support
 
-DrePilot connects to Dreo’s services and can store session tokens in macOS Keychain. It never saves your password to disk. In 1.8.1, optional [automatic renewal](Documentation/Guide.md#reconnecting-and-renewing-your-session) keeps a password-equivalent key in memory until you turn renewal off, quit or sign out. Temperature history stays on your Mac and can be cleared per heater. The website demo uses simulated data.
+DrePilot connects to Dreo’s services and can store session tokens in macOS Keychain. It never saves your password to disk. Optional [automatic renewal](Documentation/Guide.md#reconnecting-and-renewing-your-session) keeps a password-equivalent key in memory until you turn renewal off, quit or sign out. Temperature history stays on your Mac and can be cleared per heater. The website demo uses simulated data.
 
-See the [user guide](Documentation/Guide.md) for pairing, troubleshooting and external sensor formats. When [reporting an issue](https://github.com/dleclere/DrePilot/issues), include the app version, macOS version and heater model. Remove account details, tokens, serial numbers and device identifiers.
+See the [user guide](Documentation/Guide.md) for pairing, troubleshooting and external sensor formats, or visit [DrePilot support](https://dleclere.github.io/DrePilot/support.html). When [reporting an issue](https://github.com/dleclere/DrePilot/issues), include the app version, macOS version and heater model. Remove account details, tokens, serial numbers and device identifiers.
 
 ## Build from source
 
-Use Xcode 26 or later to build with the macOS 26 SDK. The app runs on macOS 14 or later and has no third-party runtime dependencies. The build script signs the app locally by default. For the Apple-notarized app, use the [official release](https://github.com/dleclere/DrePilot/releases/tag/v1.7.1).
+Use Xcode 26 or later to build with the macOS 26 SDK. The app runs on macOS 14 or later and has no third-party runtime dependencies. The build script signs the app locally by default. For the Apple-notarized app, use the [official release](https://github.com/dleclere/DrePilot/releases/tag/v1.8.4).
 
 ```sh
 git clone https://github.com/dleclere/DrePilot.git
@@ -113,7 +113,7 @@ The default ad-hoc build can run the main app. To enable shared readings in the 
 
 For a **ZIP release**, export the Developer ID app from Xcode after notarization. Place the exported app with its stapled ticket at `dist/DrePilot.app` and run `Scripts/package-zip.sh`. It checks the version, both architectures, signature, stapled ticket and Gatekeeper assessment after extraction, then creates the SHA-256 checksum.
 
-DrePilot 1.8.1 adds **Settings → Check for Updates** to direct builds. It checks the latest stable GitHub release on demand. Installation remains manual. The release script checks the published bundle identifier and Developer ID team and tests the extracted app against the existing installation’s code signing requirement. To verify a newer build against a specific previous app, run the following command.
+In the GitHub download, choose **Settings → Check for Updates** to check for a newer stable release. Installation remains manual. The release script checks the published bundle identifier and Developer ID team and tests the extracted app against the existing installation’s code signing requirement. To verify a newer build against a specific previous app, run the following command.
 
 ```sh
 UPGRADE_PREVIOUS_APP="$HOME/Applications/DrePilot.app" REQUIRE_UPGRADE_VERSION_CHANGE=1 Scripts/package-zip.sh
