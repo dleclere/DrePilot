@@ -34,9 +34,11 @@ struct HeaterWidgetView: View {
                 Text(entry.reading?.name ?? "DrePilot").font(.headline).lineLimit(1)
                 Spacer(minLength: 0)
                 if !compact, let r = entry.reading, let end = r.timerEnd(at: entry.date) {
-                    Label(end.formatted(date: .omitted, time: .shortened), systemImage: "moon.stars")
+                    let origin = r.timerSource.map { $0.name + " " } ?? ""
+                    let time = end.formatted(date: .omitted, time: .shortened)
+                    Label(origin + time, systemImage: "moon.stars")
                         .font(.caption.weight(.medium)).fixedSize()
-                        .accessibilityLabel("Off timer at " + end.formatted(date: .omitted, time: .shortened))
+                        .accessibilityLabel(origin + "off timer at " + time)
                 }
             }
             if let reading = entry.reading {

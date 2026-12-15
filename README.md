@@ -29,7 +29,7 @@ A native SwiftUI menu bar app for room temperature, Eco controls and heating act
 
 1. [Download the Mac app](https://github.com/dleclere/DrePilot/releases/download/v1.7.1/DrePilot-1.7.1.zip). If you see a ZIP file in Downloads, double-click it to extract **DrePilot**.
 2. If you’re upgrading, quit the previous version. Drag **DrePilot** into **Applications** and open it.
-3. Find the **three heat waves** in the menu bar. The app starts without a window or Dock icon. In 1.8.3, right-click or Control-click the icon and choose **Advanced Controls**. In the linked 1.7.1 download, click the icon and choose **Open DrePilot**.
+3. Click the **three heat waves** in the menu bar and choose **Sign In**. The linked 1.7.1 download calls this **Open DrePilot**. DrePilot starts in the menu bar without a window or Dock icon.
 4. Choose **Try offline preview** to explore with simulated readings, or sign in with the Dreo account you used to pair your heater. For UK accounts, choose **Europe (UK / EU)**.
 
 **Upgrading from 1.7.0?** The signing identity changed in 1.7.1. macOS may ask for permission to restore each saved Dreo session from Keychain. Check that the request comes from DrePilot before approving it. If your readings are already updating, no action is needed.
@@ -62,7 +62,7 @@ If you installed DrePilot in your personal Applications folder, use `~/Applicati
 
 | Feature | How it works |
 | --- | --- |
-| Menu bar controls | In 1.8.3, click the icon for the quick heater panel. See the room temperature, adjust the Eco target or turn off the heater. From 1.7.4, switch between Eco, heat levels and Fan, and adjust supported fan speeds directly in the panel. Starting the heater requires confirmation. |
+| Menu bar controls | Click the icon for the quick heater panel. See the room temperature, adjust the Eco target or turn off the heater. From 1.7.4, switch between Eco, heat levels and Fan, and adjust supported fan speeds directly in the panel. Starting the heater requires confirmation. |
 | Heating indicator | The waves turn orange when the heater reports an active element. They return to neutral when the element rests or the reading gets stale. |
 | Full controls | Choose Eco, H1–H3 or fan only. Adjust the target in whole degrees Celsius or fine 1°F steps. Changes appear immediately and roll back on failure. |
 | Timers and alerts | Set a supported heater countdown or a Mac timer. Enable alerts for a rapid temperature drop or a cold room. |
@@ -76,7 +76,8 @@ If you installed DrePilot in your personal Applications folder, use `~/Applicati
 
 ### Make the menu bar yours
 
-- In 1.8.3, right-click or Control-click the menu bar icon for **Advanced Controls**, **Refresh**, **Settings…** and **Quit DrePilot**. Open Settings here or press **⌘,** to choose whether to show room temperature or open DrePilot at login. In versions before 1.7.3, use **Timer &amp; alerts → Mac display**.
+- From 1.8.3, right-click or Control-click the menu bar icon for **Advanced Controls**, **Refresh**, **Settings…** and **Quit DrePilot**. Open Settings here or press **⌘,** to choose whether to show room temperature or open DrePilot at login. In versions before 1.7.3, use **Timer &amp; alerts → Mac display**.
+- In 1.8.4, press **⌘O** from the quick panel for Advanced Controls. If you have more than one heater, click the heater name to switch between them.
 - For the orange heating indicator, choose **Device → Connect Dreo Home**. The optional second sign-in enables activity reports and extra controls on the Atom 316S. Cloud updates can take a moment.
 - Close the window to keep DrePilot in the menu bar. A Mac timer needs DrePilot running on an awake, online Mac. A confirmed heater countdown runs on the heater itself.
 

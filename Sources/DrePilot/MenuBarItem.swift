@@ -9,6 +9,7 @@ import Combine
     private var appearanceChanges: AnyCancellable?
     private var expiry: Timer?
     private var quickPanel: QuickPanel?
+    private var showShortcutHint = true
     private let openMain: () -> Void
     private let openPreferences: () -> Void
     var button: NSStatusBarButton? { item.button }
@@ -75,6 +76,8 @@ import Combine
     private func showCommands() {
         guard let button else { return }
         closePanel()
+        showShortcutHint = false
+        update()
         button.highlight(true)
         defer { button.highlight(false) }
         let y = button.isFlipped ? button.bounds.maxY + 10 : button.bounds.minY - 10
@@ -92,7 +95,7 @@ import Combine
             command.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
             return command
         }
-        add("Advanced Controls", "macwindow", #selector(advancedControls))
+        add("Advanced Controls", "macwindow", #selector(advancedControls), "o")
         add("Refresh", "arrow.clockwise", #selector(refresh), "r").isEnabled = canRefresh
         menu.addItem(.separator())
         add("Settings…", "gearshape", #selector(settings), ",")
@@ -126,19 +129,22 @@ import Combine
         if button.image !== icon { button.image = icon }
         button.imagePosition = text.isEmpty ? .imageOnly : .imageRight
         quickPanel?.position()
-        let tooltip = model.menuTooltip(at: now)
+        let status = model.menuTooltip(at: now)
+        let tooltip = showShortcutHint ? status + "\nRight-click for Advanced Controls and Settings." : status
         if button.toolTip != tooltip { button.toolTip = tooltip }
-        button.setAccessibilityLabel(["DrePilot", tooltip, text.isEmpty ? nil : text].compactMap { $0 }.joined(separator: ", "))
+        button.setAccessibilityLabel(["DrePilot", status, text.isEmpty ? nil : text].compactMap { $0 }.joined(separator: ", "))
 
         // Expire stale indicators even during a stalled network request.
-        let dates = [model.demo ? nil : model.reported?.time, active ? model.reportedHome?.time : nil]
+        let dates = [model.reported?.time, model.reportedHome?.time]
         let deadline = dates.compactMap { $0?.addingTimeInterval(45.01) }.filter { $0 > now }.min()
         guard deadline != expiry?.fireDate else { return }
         expiry?.invalidate()
         expiry = nil
         if let deadline {
             let timer = Timer(fire: deadline, interval: 0, repeats: false) { [weak self] _ in
-                Task { @MainActor in self?.update() }
+                // The panel, diagnostics and widget must also stop displaying
+                // live values if a network read stalls past the deadline.
+                Task { @MainActor in self?.model.objectWillChange.send() }
             }
             RunLoop.main.add(timer, forMode: .common)
             expiry = timer

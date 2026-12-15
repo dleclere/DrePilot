@@ -68,6 +68,13 @@ final class WidgetReadingTests: XCTestCase {
         let points = try XCTUnwrap(json["history"] as? [[String: Any]])
         XCTAssertEqual(points.count, 1)
         XCTAssertEqual(Set(try XCTUnwrap(points.first).keys), Set(["date", "room"]))
+        XCTAssertNil(WidgetReading.read(from: file)?.timerSource)
+        var timed = first
+        timed.timerSource = .mac
+        try WidgetReading.save(timed, to: file)
+        XCTAssertEqual(WidgetReading.read(from: file), timed)
+        let updated = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        XCTAssertEqual(Set(updated.keys), Set(json.keys).union(["timerSource"]))
         let replacement = reading(status: .standby, room: nil)
         try WidgetReading.save(replacement, to: file)
         XCTAssertEqual(WidgetReading.read(from: file), replacement)

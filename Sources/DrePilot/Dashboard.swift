@@ -47,7 +47,7 @@ struct Dashboard: View {
                 Button(value ? "Lock" : "Unlock") { model.request(.toggle("childlock_switch", value), for: id) }
             }
         } message: { _ in Text("This changes the child lock on the heater. It won’t change its power or temperature.") }
-        .alert("Turn on \(model.selected?.name ?? "this heater")?", isPresented: Binding(
+        .alert("Turn on \(model.selected.map(model.heaterName) ?? "this heater")?", isPresented: Binding(
             get: { confirmID != nil }, set: { if !$0 { confirmID = nil } }), presenting: confirmID) { id in
                 Button("Cancel", role: .cancel) {}
                 Button("Turn on") { model.request(.power(true), for: id) }
@@ -98,11 +98,9 @@ struct Dashboard: View {
         return VStack(spacing: short ? 9 : 14) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(reading.device.name).font(.system(size: 16, weight: .semibold)).lineLimit(1)
+                    Text(model.heaterName(reading.device)).font(.system(size: 16, weight: .semibold)).lineLimit(1).truncationMode(.middle)
                     HStack(spacing: 5) {
-                        Circle().fill(reading.on == true && reading.online && !model.failedRead ? Color.copper : .secondary)
-                            .frame(width: 6, height: 6)
-                        Text(powerStatus(reading))
+                        powerIndicator
                         if reading.locked || model.changingLock {
                             Image(systemName: "lock.fill").foregroundStyle(Color.copper)
                                 .accessibilityLabel("Child lock")
@@ -115,7 +113,7 @@ struct Dashboard: View {
             HStack(spacing: 12) {
                 if showTarget { TargetStep(model: model, reading: reading, delta: -1) }
                 VStack(spacing: 1) {
-                    Text(showTarget ? "Eco target" : "Room temperature")
+                    Text(dialLabel(showTarget))
                         .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
                     Text(value).font(.system(size: short ? 38 : 46, weight: .medium, design: .rounded))
                         .lineLimit(1).monospacedDigit().minimumScaleFactor(0.7).contentTransition(.numericText())
@@ -124,12 +122,17 @@ struct Dashboard: View {
             }
             HStack(spacing: 6) {
                 if showTarget {
-                    Label("Room  \(room)", systemImage: "thermometer.medium")
-                } else { Text(reading.on == true ? reading.modeName : model.changingPower ? powerStatus(reading) : "Standby") }
+                    let caption = model.currentReading(at: Date()) == nil ? "Last room" : "Room"
+                    Label("\(caption)  \(room)", systemImage: "thermometer.medium")
+                } else if reading.on == true {
+                    Text(reading.modeName)
+                } else if model.timerSummary(at: Date()) == nil {
+                    Text("Model")
+                }
                 Spacer()
-                if let end = model.localEnd ?? model.home?.offDate, end > Date() {
+                if let summary = model.timerSummary(at: Date()) {
                     Button { model.page = .comfort } label: {
-                        Label(end.formatted(date: .omitted, time: .shortened), systemImage: "timer")
+                        Label(summary, systemImage: "timer")
                     }.buttonStyle(.plain).foregroundStyle(Color.copper)
                 } else if showTarget, reading.fahrenheit, let n = reading.nativeTarget {
                     Text("\(n)°F")
@@ -140,30 +143,39 @@ struct Dashboard: View {
             .contentPanel(radius: 21)
     }
 
+    private func dialLabel(_ target: Bool) -> String {
+        if model.currentReading(at: Date()) == nil { return target ? "Last Eco target" : "Last room reading" }
+        return target ? "Eco target" : "Room temperature"
+    }
+
     private func dialBackground(_ reading: Reading) -> RadialGradient {
-        let glow = model.glow && reading.on == true && reading.online && !model.failedRead
+        let glow = model.glow && reading.on == true && model.currentReading(at: Date()) != nil
         let strength: Double = glow ? 0.36 : 0.085
         let warmth = scheme == .dark ? Color(hex: 0xff792e) : Color(hex: 0xff9138)
         return RadialGradient(colors: [warmth.opacity(strength), warmth.opacity(strength * 0.3), .clear],
                               center: .topLeading, startRadius: 0, endRadius: 500)
     }
 
-    private func powerStatus(_ reading: Reading) -> String {
-        if !reading.online { return "Offline" }
-        if model.failedRead { return "Stale" }
-        if model.changingPower { return reading.on == true ? "Turning on…" : "Turning off…" }
-        guard let on = reading.on else { return "Unknown" }
-        if on && model.menuHeating(at: Date()) { return "Heating" }
-        return on ? "On" : "Off"
+    private var powerIndicator: some View {
+        let now = Date()
+        let heating = !model.changingPower && model.menuHeating(at: now)
+        return HStack(spacing: 5) {
+            if heating {
+                Image(systemName: "flame.fill").foregroundStyle(.orange).accessibilityHidden(true)
+            } else {
+                Circle().fill(.secondary).frame(width: 6, height: 6).accessibilityHidden(true)
+            }
+            Text(model.powerStatus(at: now))
+        }.accessibilityElement(children: .combine)
     }
 
     private func thermostat(_ reading: Reading, height: CGFloat) -> some View {
         let diameter = layout.dialDiameter(height: height)
         let isOn = reading.on == true
-        let active = isOn && reading.online && !model.failedRead
+        let active = isOn && model.currentReading(at: Date()) != nil
         let room = reading.room.map { $0.formatted(.number.precision(.fractionLength(0...1))) + "°C" } ?? "—"
         let showTarget = reading.canSetTarget
-        let label = showTarget ? "Eco target" : "Room temperature"
+        let label = dialLabel(showTarget)
         let number = showTarget ? (reading.preciseTarget.map(degrees) ?? "—") : room
         let fine = reading.fahrenheit && reading.nativeTarget != nil && model.fine
         let limits = reading.limits ?? 5...35
@@ -171,10 +183,9 @@ struct Dashboard: View {
         return VStack(spacing: 0) {
             HStack {
                 Image(systemName: "heater.vertical.fill").foregroundStyle(Color.copper)
-                Text(reading.device.name).font(.system(size: 16, weight: .medium)).lineLimit(1)
+                Text(model.heaterName(reading.device)).font(.system(size: 16, weight: .medium)).lineLimit(1).truncationMode(.middle)
                 Spacer()
-                Circle().fill(active ? Color.copper : .secondary).frame(width: 7, height: 7)
-                Text(powerStatus(reading))
+                powerIndicator
                     .font(.system(size: 13, weight: .medium)).fixedSize()
             }
             if reading.locked || model.changingLock {
@@ -191,8 +202,8 @@ struct Dashboard: View {
                             TargetStep(model: model, reading: reading, delta: 1)
                         }
                     }.padding(.bottom, 2)
-                } else {
-                    Text(isOn ? reading.modeName : model.changingPower ? "Awaiting power off" : "Standby").font(.headline).foregroundStyle(.secondary).padding(.bottom, 24)
+                } else if isOn {
+                    Text(reading.modeName).font(.headline).foregroundStyle(.secondary).padding(.bottom, 24)
                 }
             }
             if showTarget, let n = reading.nativeTarget, reading.fahrenheit {
@@ -202,13 +213,13 @@ struct Dashboard: View {
             Divider().padding(.bottom, 14)
             HStack(spacing: 7) {
                 Image(systemName: showTarget ? "thermometer.medium" : "wave.3.right")
-                Text(showTarget ? "Room" : "Model")
+                Text(showTarget ? (active ? "Room" : "Last room") : "Model")
                 Spacer()
                 Text(showTarget ? room : reading.device.model).fontWeight(.semibold)
             }.font(.body).foregroundStyle(.primary)
-            if let end = model.localEnd ?? model.home?.offDate, end > Date() {
+            if let summary = model.timerSummary(at: Date()) {
                 Button { model.page = .comfort } label: {
-                    Label((model.changingTimer ? "Setting timer for " : "Off at ") + end.formatted(date: .omitted, time: .shortened), systemImage: "timer")
+                    Label(summary, systemImage: "timer")
                 }.buttonStyle(.plain).foregroundStyle(Color.copper).padding(.top, 8)
             }
         }.padding(layout.short ? 16 : 22).frame(maxWidth: .infinity, minHeight: min(720, height)).fixedSize(horizontal: false, vertical: true)
@@ -260,7 +271,9 @@ struct Dashboard: View {
                                     Text(mode.name).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                                 }.frame(maxWidth: .infinity, minHeight: layout.short ? 56 : layout.large ? 89 : 68)
                                     .contentShape(Rectangle())
-                            }.buttonStyle(ModeStyle(selected: selected)).disabled(!enabled && !selected)
+                            }.buttonStyle(ModeStyle(selected: selected))
+                                .disabled(!enabled && (!selected || r.locked || model.currentReading(at: Date()) == nil))
+                                .accessibilityLabel(mode.spokenName)
                                 .accessibilityAddTraits(selected ? .isSelected : [])
                         }
                     }
@@ -268,19 +281,16 @@ struct Dashboard: View {
                 Text(modeDetail(r)).font(.system(size: 12.5)).foregroundStyle(Color.dim).fixedSize(horizontal: false, vertical: true)
             }
             if r.fanOnly && isOn {
-                HStack {
-                    Text("Fan speed").fontWeight(.medium)
-                    Spacer()
-                    if model.home?.hasFan == true {
-                        ForEach(1...3, id: \.self) { speed in
-                            let selected = model.home?.fan == speed
-                            Button("F\(speed)") { model.requestHome(.fan(speed), for: r.device.id) }
-                                .buttonStyle(.borderedProminent).tint(selected ? Color.copper : Color.dim)
-                                .disabled(!selected && !model.canSend(.fan(speed)))
-                        }
-                    } else if model.linked {
-                        Text("Unavailable").foregroundStyle(Color.dim)
-                    } else { Button("Connect Dreo Home") { model.page = .device }.buttonStyle(.link) }
+                if model.currentHome(at: Date()) != nil, model.home?.hasFan == true, let speed = model.home?.fan {
+                    FanSpeedPicker(model: model, deviceID: r.device.id, speed: speed)
+                } else {
+                    HStack {
+                        Text("Fan speed").fontWeight(.medium)
+                        Spacer()
+                        if model.linked { Text("Unavailable").foregroundStyle(Color.dim) }
+                        else if r.device.isAtom { Button("Connect Dreo Home") { model.page = .device }.buttonStyle(.link) }
+                        else { Text("Unsupported").foregroundStyle(Color.dim) }
+                    }
                 }
             } else if !inlineStep && chooseStep {
                 HStack {
@@ -307,6 +317,9 @@ struct Dashboard: View {
 
     private func modeDetail(_ r: Reading) -> String {
         if !r.online { return "Dreo has no live connection. Last reported values are shown." }
+        if model.currentReading(at: Date()) == nil {
+            return "Showing the last reading. Refresh with ⌘R to check the heater."
+        }
         if model.changingPower { return "Waiting for the heater to confirm power. Check the heater if this takes longer than expected." }
         if model.changingLock { return "Waiting for the heater to confirm child lock." }
         if r.on == nil { return "Power status is unavailable. Refresh or check Dreo Home." }
@@ -348,21 +361,8 @@ struct Dashboard: View {
             } else if model.demo {
                 Button("Exit Preview") { model.leave() }.fixedSize().disabled(model.syncing)
             } else if model.devices.count > 1 {
-                Menu("Heaters") {
-                    ForEach(model.devices, id: \.id) { device in
-                        Button {
-                            Task { await model.choose(device) }
-                        } label: {
-                            if model.selected?.id == device.id {
-                                Label("\(device.name) · \(device.model)", systemImage: "checkmark")
-                            } else {
-                                Text("\(device.name) · \(device.model)")
-                            }
-                        }
-                    }
-                    Divider()
-                    Button("Find heaters") { Task { await model.discover() } }
-                }.fixedSize().help("Choose a heater or look for newly paired devices")
+                HeaterChooser(model: model, compact: false)
+                    .help("Choose a heater or look for newly paired devices")
             } else if !model.demo && model.selected != nil {
                 Button("Find heaters") { Task { await model.discover() } }.buttonStyle(.link).fixedSize()
             }

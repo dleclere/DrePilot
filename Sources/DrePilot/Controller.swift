@@ -312,7 +312,7 @@ final class Controller: ObservableObject {
 
     func choose(_ device: Heater) async {
         guard !busy, !syncing, !demo, !renewing, devices.contains(where: { $0.id == device.id }) else { return }
-        if localEnd != nil && selected?.id != device.id { notice = "Cancel the Mac timer before switching heaters."; return }
+        if pendingTimer && selected?.id != device.id { notice = "Cancel the Mac timer before switching heaters."; return }
         generation += 1
         pollTask?.cancel()
         pollTask = nil
@@ -749,6 +749,13 @@ extension Controller {
 
     func flushHistory() { history?.flush() }
 
+    func prepareForTermination() {
+        // Only after quitting has been confirmed. The widget must not keep
+        // advertising an off request that this Mac can no longer send.
+        cancelMacTimer()
+        flushHistory()
+    }
+
     private func reset() {
         syncTask?.cancel()
         syncTask = nil
@@ -858,9 +865,15 @@ extension Controller {
         sensorError = nil
     }
 
+    var canStartMacTimer: Bool {
+        guard !pendingTimer, available(.power(false)), reported?.on == true, reading?.locked == false else { return false }
+        guard linked else { return true }
+        guard let home = currentHome(at: Date()) else { return false }
+        return home.timerOff == nil
+    }
+
     func startMacTimer(_ minutes: Int, now: Date = Date()) {
-        guard HomeAction.minutes.contains(minutes), !pendingTimer, !linked || (reportedHome?.online == true && reportedHome?.timerOff == nil),
-              available(.power(false)), reported?.on == true, reading?.locked == false else { return }
+        guard HomeAction.minutes.contains(minutes), canStartMacTimer else { return }
         localEnd = now.addingTimeInterval(Double(minutes) * 60)
         event = nil
     }

@@ -11,6 +11,7 @@ final class InMemorySessions: SessionStore {
 
 final class FixtureService: Transport {
     var device = "unit"
+    var heaterIDs = ["unit"]
     var model = "DR-HSH006S"
     var state: Object = ["connected": true, "power_switch": true, "mode": "eco", "temperature": 68,
                          "ecolevel": 70, "hvacmode": "heat", "childlock_switch": false]
@@ -47,8 +48,9 @@ final class FixtureService: Transport {
             }
             return try wrap(["access_token":"example-open:EU"])
         case "/api/device/list":
-            return try wrap([["model": "DR-HSH006S", "deviceSn": "unit",
-                              "config": PreviewHeater(nativeFahrenheit: true).device.config] as Object])
+            return try wrap(heaterIDs.map { id in
+                ["model": "DR-HSH006S", "deviceSn": id, "config": PreviewHeater(nativeFahrenheit: true).device.config] as Object
+            })
         case "/api/device/state":
             if let holdRead { self.holdRead = nil; await holdRead() }
             return status == 200 ? try wrap(state) : (Data(), status)
@@ -92,6 +94,79 @@ final class ExtrasTests: XCTestCase {
         await model.login(email: "sample@example.invalid", password: "offline-only", remember: false)
         if extra { await model.connectHome(email: "sample@example.invalid", password: "offline-only") }
         return model
+    }
+
+    func testDuplicateNamesAreDistinctAndMacTimerPreventsChangingHeaters() async throws {
+        let fake = FixtureService()
+        fake.heaterIDs = ["unit-1183", "unit-9927"]
+        let m = await setup(fake)
+        let first = try XCTUnwrap(m.selected)
+        let other = try XCTUnwrap(m.devices.first { $0.id != first.id })
+        XCTAssertEqual(first.name, other.name)
+        XCTAssertNotEqual(m.heaterName(first), m.heaterName(other))
+        XCTAssertFalse(m.heaterName(first).contains(first.id))
+        m.startMacTimer(30)
+        XCTAssertFalse(m.canSwitchHeaters)
+        await m.choose(other)
+        XCTAssertEqual(m.selected?.id, first.id)
+        XCTAssertNotNil(m.localEnd)
+        m.cancelMacTimer()
+        XCTAssertTrue(m.canSwitchHeaters)
+        await m.choose(other)
+        XCTAssertEqual(m.currentReading(at: Date())?.device.id, other.id)
+        XCTAssertTrue(m.menuTooltip(at: Date()).hasPrefix(m.heaterName(other)))
+        await m.send(.power(false), for: first.id)
+        XCTAssertTrue(fake.powerWrites.isEmpty)
+    }
+
+    func testQuittingClearsMacTimerFromWidgetWithoutSendingCommands() async throws {
+        let fake = FixtureService()
+        let model = await setup(fake)
+        model.startMacTimer(10)
+        let snapshot = try XCTUnwrap(model.widgetReading(at: Date()))
+        XCTAssertEqual(snapshot.timerSource, .mac)
+        XCTAssertNotNil(snapshot.timer)
+        XCTAssertTrue(model.timerSummary(at: Date())?.hasPrefix("Mac timer") == true)
+        model.prepareForTermination()
+        let after = try XCTUnwrap(model.widgetReading(at: Date()))
+        XCTAssertNil(after.timer)
+        XCTAssertNil(after.timerSource)
+        XCTAssertTrue(fake.powerWrites.isEmpty && fake.sent.isEmpty)
+    }
+
+    func testConfirmedHeaterTimerSurvivesQuitButNotExpiredData() async throws {
+        let fake = FixtureService()
+        fake.mobile["timeroff"] = ["du": 60, "ts": Int(Date().timeIntervalSince1970)]
+        let model = await setup(fake, extra: true)
+        let now = Date()
+        let expired = now.addingTimeInterval(46)
+        XCTAssertEqual(model.powerStatus(at: now), "Heating")
+        XCTAssertEqual(model.powerStatus(at: expired), "Out of date")
+        XCTAssertNil(model.currentHome(at: expired))
+        XCTAssertNil(model.timerSummary(at: expired))
+        XCTAssertNil(model.widgetReading(at: expired)?.timer)
+        model.prepareForTermination()
+        let snapshot = try XCTUnwrap(model.widgetReading(at: now))
+        XCTAssertEqual(snapshot.timerSource, .heater)
+        XCTAssertNotNil(snapshot.timerEnd(at: now))
+        XCTAssertTrue(model.timerSummary(at: now)?.hasPrefix("Heater timer") == true)
+        XCTAssertTrue(fake.powerWrites.isEmpty && fake.sent.isEmpty)
+    }
+
+    func testPowerStatusDistinguishesIdleFromConfirmedHeatingAndOffline() async {
+        let fake = FixtureService()
+        fake.mobile["ptcon"] = false
+        let m = await setup(fake, extra: true)
+        XCTAssertEqual(m.powerStatus(at: Date()), "On")
+        XCTAssertEqual(m.reading?.device.modes.map(\.spokenName), ["Eco", "Heat level 1", "Heat level 2", "Heat level 3", "Fan only"])
+        fake.mobile["ptcon"] = true
+        await m.refresh()
+        XCTAssertEqual(m.powerStatus(at: Date()), "Heating")
+        fake.state["connected"] = false
+        await m.refresh()
+        XCTAssertEqual(m.powerStatus(at: Date()), "Offline")
+        XCTAssertNil(m.currentReading(at: Date()))
+        XCTAssertNil(m.currentHome(at: Date()))
     }
 
     func testFineStepsUseAllAndOnlyThe45ReportedNativeTargets() async throws {

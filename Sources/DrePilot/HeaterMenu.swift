@@ -5,20 +5,12 @@ extension Controller {
     // A menu bar reading can be visible even when the main window is closed.
     // Only show a recent, confirmed room measurement from the selected device.
     func currentRoom(at now: Date) -> String? {
-        guard signedIn, !failedRead, let reported, reported.online,
-              selected?.id == reported.device.id, (0...45).contains(now.timeIntervalSince(reported.time)),
-              let room = reported.room else { return nil }
-        return degrees(room)
+        currentReading(at: now)?.room.map(degrees)
     }
 
-    // Use confirmed snapshots from the same heater. A pending command, mode
-    // selection or temperature difference cannot prove the element is active.
     func menuHeating(at now: Date) -> Bool {
-        guard signedIn, !demo, !failedRead, linked, let r = reported,
-              selected?.id == r.device.id, r.online, r.on == true, !r.fanOnly,
-              let h = reportedHome, h.id == r.device.id, h.heating else { return false }
-        return (0...45).contains(now.timeIntervalSince(r.time)) &&
-            (0...45).contains(now.timeIntervalSince(h.time))
+        guard !demo, let r = currentReading(at: now), r.on == true, !r.fanOnly else { return false }
+        return currentHome(at: now)?.heating == true
     }
 
     var menuTemperature: String? {
@@ -30,22 +22,22 @@ extension Controller {
 
     func menuTooltip(at now: Date) -> String {
         if demo { return "Offline preview" }
-        guard let name = selected?.name, signedIn else {
+        guard let device = selected, signedIn else {
             return signedIn || busy || restoring ? menuStatus(at: now) : "Heater controls"
         }
-        return [name, menuStatus(at: now)].joined(separator: " · ")
+        return [heaterName(device), menuStatus(at: now)].joined(separator: " · ")
     }
 
     private func menuStatus(at now: Date) -> String {
         if !signedIn {
             if restoring { return "Restoring your session…" }
-            return busy ? "Signing in…" : "Sign in to see your heater."
+            return busy ? "Signing in…" : "Sign in with Dreo or try the offline preview."
         }
         if renewing { return "Renewing session…" }
         if failedRead { return refreshing || busy ? "Reconnecting…" : "Reading unavailable" }
-        guard let r = reading else { return inUse ? "Finding your heater…" : "No heater selected" }
+        guard let r = reading else { return inUse ? "Finding your heater…" : "No heater found" }
         if !r.online { return "Offline" }
-        if !demo && !(0...45).contains(now.timeIntervalSince(r.time)) { return "Reading out of date" }
+        if currentReading(at: now) == nil { return "Reading out of date" }
         if changingPower { return r.on == true ? "Turning on…" : "Turning off…" }
         guard let on = r.on else { return "Power unknown" }
         if on && r.modeID != reported?.modeID { return "Switching to \(r.modeName)…" }
@@ -71,12 +63,16 @@ struct HeaterMenu: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             if let reading = model.reading {
-                header(reading)
-                if reading.on == true, !reading.device.modes.isEmpty {
+                let current = model.currentReading(at: Date()) != nil
+                header(reading, current: current)
+                if !current && model.notice == nil && model.warning == nil {
+                    Note("Right-click the menu bar icon and choose Refresh to check again.")
+                }
+                if current, reading.on == true, !reading.device.modes.isEmpty {
                     Divider()
                     modePicker(reading, modes: reading.device.modes)
                 }
-                if reading.canSetTarget, !model.failedRead, reading.online, let target = reading.preciseTarget {
+                if current, reading.canSetTarget, let target = reading.preciseTarget {
                     HStack(spacing: 6) {
                         Text("Target")
                         Spacer()
@@ -86,19 +82,12 @@ struct HeaterMenu: View {
                             .accessibilityLabel("Target \(degrees(target))")
                         step(1, reading)
                     }
-                } else if reading.on == true, reading.fanOnly, let home = model.home, home.hasFan, let speed = home.fan {
-                    HStack {
-                        Text("Fan speed")
-                        Spacer()
-                        QuickSegments("Fan speed", titles: ["F1", "F2", "F3"], selected: speed - 1) { index in
-                            model.requestHome(.fan(index + 1), for: reading.device.id)
-                        }
-                            .disabled(!(1...3).contains { model.canSend(.fan($0)) })
-                            .frame(width: 156)
-                    }
+                } else if current, reading.on == true, reading.fanOnly,
+                          model.currentHome(at: Date()) != nil, let home = model.home, home.hasFan, let speed = home.fan {
+                    FanSpeedPicker(model: model, deviceID: reading.device.id, speed: speed)
                 }
-                if let end = model.localEnd ?? model.home?.offDate, end > Date() {
-                    Label("Off at " + end.formatted(date: .omitted, time: .shortened), systemImage: "moon.stars")
+                if let summary = model.timerSummary(at: Date()) {
+                    Label(summary, systemImage: "moon.stars")
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 if confirmID == reading.device.id, model.available(.power(true)) {
@@ -106,13 +95,17 @@ struct HeaterMenu: View {
                 }
             } else {
                 HStack {
-                    Text(model.selected?.name ?? "Heater controls").font(.headline)
+                    heaterTitle
                     Spacer()
                     if !model.signedIn && !model.busy && !model.restoring {
                         Button("Sign In", action: signIn)
                     }
                 }
-                if model.notice == nil && model.warning == nil { Note(model.menuStatus) }
+                if model.notice == nil && model.warning == nil {
+                    if model.signedIn && !model.inUse {
+                        Note("No heater found. Pair it in Dreo Home, then right-click the menu bar icon and choose Refresh.")
+                    } else { Note(model.menuStatus) }
+                }
             }
             if let message = model.notice ?? model.warning ?? model.event {
                 Text(message).font(.callout).foregroundStyle(Color.copper).fixedSize(horizontal: false, vertical: true)
@@ -127,20 +120,28 @@ struct HeaterMenu: View {
         .onChange(of: model.available(.power(true))) { _, enabled in if !enabled { confirmID = nil } }
     }
 
-    @ViewBuilder private func header(_ reading: Reading) -> some View {
+    @ViewBuilder private var heaterTitle: some View {
+        if model.devices.count > 1 {
+            HeaterChooser(model: model, compact: true)
+        } else {
+            Text(model.selected?.name ?? "Heater controls").font(.headline).lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    @ViewBuilder private func header(_ reading: Reading, current: Bool) -> some View {
         let now = Date()
         let room = model.currentRoom(at: now)
         let heating = model.menuHeating(at: now)
         let status = model.menuStatus
         HStack(spacing: 6) {
-            Text(reading.device.name).font(.headline).lineLimit(1)
-                .accessibilityAddTraits(.isHeader)
-            if reading.locked || model.changingLock {
+            heaterTitle
+            if current && (reading.locked || model.changingLock) {
                 Image(systemName: "lock.fill").accessibilityLabel("Child lock")
             }
             if model.demo { Text("Preview").foregroundStyle(.secondary).font(.caption) }
             Spacer(minLength: 0)
-            if let on = reading.on {
+            if current, let on = reading.on {
                 Toggle("Heater power", isOn: Binding(get: { on }, set: { value in
                     if value { confirmID = reading.device.id }
                     else { model.request(.power(false), for: reading.device.id) }
@@ -155,7 +156,7 @@ struct HeaterMenu: View {
                 Text("Room \(room)").monospacedDigit()
                 Spacer(minLength: 2)
             }
-            if heating {
+            if heating && !model.changingPower {
                 Image(systemName: "flame.fill").foregroundStyle(.orange).accessibilityHidden(true)
                 Text("Heating")
             } else if room == nil || status != reading.modeName || reading.on != true {
@@ -173,7 +174,7 @@ struct HeaterMenu: View {
         return Button { model.adjust(by: delta, for: reading.device.id) } label: {
             Image(systemName: delta > 0 ? "plus" : "minus")
                 .font(.system(size: 13, weight: .medium))
-                .frame(width: 28, height: 26).contentShape(Rectangle())
+                .frame(width: 36, height: 30).contentShape(Rectangle())
         }.buttonStyle(.borderless).disabled(!model.canAdjust(by: delta))
             .accessibilityLabel(description).help(description)
     }
@@ -181,7 +182,7 @@ struct HeaterMenu: View {
     @ViewBuilder private func confirmation(_ reading: Reading) -> some View {
         Divider()
         VStack(alignment: .leading, spacing: 4) {
-            Text("Turn on \(reading.device.name)?").font(.headline)
+            Text("Turn on \(model.heaterName(reading.device))?").font(.headline)
             Note(model.powerOnMessage)
         }
         .accessibilityElement(children: .combine)
@@ -215,6 +216,61 @@ struct HeaterMenu: View {
                 if current == nil { Text("Choose mode").tag("").disabled(true) }
                 ForEach(modes) { mode in Text(mode.name).tag(mode.id) }
             }.pickerStyle(.menu).disabled(!enabled)
+        }
+    }
+}
+
+/// A single-heater account keeps its plain heading and has no picker.
+struct HeaterChooser: View {
+    @ObservedObject var model: Controller
+    let compact: Bool
+
+    var body: some View {
+        Menu {
+            if model.pendingTimer {
+                Text("Finish or cancel the Mac timer before switching heaters.")
+                Divider()
+            }
+            ForEach(model.devices) { device in
+                let name = model.heaterName(device) + " · " + device.model
+                let selected = model.selected?.id == device.id
+                Button {
+                    Task { await model.choose(device) }
+                } label: {
+                    if selected { Label(name, systemImage: "checkmark") }
+                    else { Text(name) }
+                }
+                .disabled(selected || !model.canSwitchHeaters)
+            }
+            if !compact {
+                Divider()
+                Button("Find heaters") { Task { await model.discover() } }.disabled(model.inUse)
+            }
+        } label: {
+            Text(compact ? model.selected.map(model.heaterName) ?? "Heaters" : "Heaters")
+                .font(compact ? .headline : .body).lineLimit(1).truncationMode(.middle)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize(horizontal: !compact, vertical: true)
+        .accessibilityLabel("Choose heater")
+        .accessibilityValue(model.selected.map(model.heaterName) ?? "No heater selected")
+    }
+}
+
+struct FanSpeedPicker: View {
+    @ObservedObject var model: Controller
+    let deviceID: String
+    let speed: Int
+
+    var body: some View {
+        HStack {
+            Text("Fan speed")
+            Spacer()
+            QuickSegments("Fan speed", titles: ["F1", "F2", "F3"], selected: speed - 1) { index in
+                model.requestHome(.fan(index + 1), for: deviceID)
+            }
+            .disabled(!(1...3).contains { model.canSend(.fan($0)) })
+            .frame(width: 156)
         }
     }
 }

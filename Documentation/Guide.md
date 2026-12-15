@@ -5,8 +5,8 @@ DrePilot is an independent Mac app for controlling a Dreo heater through Dreo’
 ## Get started
 
 1. Pair your heater with Dreo Home on your phone.
-2. Launch DrePilot. In 1.8.3, right-click or Control-click the heat waves in the menu bar and choose **Advanced Controls**. Click **Sign In** in the quick panel when signed out, or sign in from the full window. In older versions, click the icon and choose **Open Window** or **Open DrePilot**. Use the same Dreo email and password. For a UK or EU account, choose **Europe (UK / EU)**. **Automatic** starts with the US service.
-3. If you have more than one heater, choose **Heaters** beside the connection status and select a device. Use **Find heaters** if yours is missing.
+2. Launch DrePilot. Click the heat waves in the menu bar and choose **Sign In**. In earlier versions, choose **Open Window** or **Open DrePilot**. Use your Dreo email and password. For a UK or EU account, choose **Europe (UK / EU)**. **Automatic** starts with the US service.
+3. If you have multiple heaters, click the heater name in the quick panel or **Heaters** in the full window. For heaters with matching names, the last four characters of the device identifier help tell them apart. Finish or cancel a Mac timer before switching. Choose **Find heaters** in the full window to look for newly paired devices.
 
 **Try offline preview** lets you explore with simulated readings and controls. It cannot operate a heater.
 
@@ -48,7 +48,7 @@ Click the heat waves in the macOS menu bar for the quick panel with the selected
 
 While the heater is on, choose a mode directly below the room temperature. The Atom 316S offers **Eco**, **H1**, **H2**, **H3** and **Fan**. In Eco, use **−** and **+** to adjust the target. In Fan, choose **F1**, **F2** or **F3** if Dreo Home reports fan speed support. The panel stays open as you switch modes. If Dreo doesn’t confirm a change, the previous reported mode returns and the panel shows a warning.
 
-Hover over the icon to see your heater’s name and status. Right-click or Control-click the icon for **Advanced Controls**, **Refresh**, **Settings…** and **Quit DrePilot**. **Advanced Controls** opens the full window. Closing the window leaves the menu bar app running. To show the room temperature to the left of the icon, enable **Settings → Show room temperature in menu bar**.
+Hover over the icon to see your heater’s name and status. Right-click or Control-click the icon for **Advanced Controls**, **Refresh**, **Settings…** and **Quit DrePilot**. Choose **Advanced Controls** or press **⌘O** while the quick panel is open. Opening DrePilot again from Finder or Spotlight also brings up the full window. Closing the window leaves the menu bar app running. To show the room temperature to the left of the icon, enable **Settings → Show room temperature in menu bar**.
 
 The waves turn orange and the tooltip includes **Heating** when a recent Dreo Home reading confirms an active heating element. With **Differentiate Without Color** enabled in macOS, the icon also changes to a flame. The waves remain neutral when the element is idle or activity is unavailable. Eco can stay on while the element is idle.
 
@@ -64,12 +64,12 @@ You can use both at once. See [Apple’s widget instructions](https://support.ap
 | Size | What it shows |
 | --- | --- |
 | Small | Room temperature, mode and Eco target or fan speed when available |
-| Medium | Room temperature beside the target, speed or mode, plus the end time of an active off timer |
+| Medium | Room temperature beside the target, speed or mode, plus the source and end time of an active off timer |
 | Large | The medium layout with a 24-hour room temperature chart and the recorded low and high |
 
-Click the widget to open **Controls**. Click the chart on a large widget to open **History**. The widgets display the heater selected in DrePilot. To switch heaters, use the main window.
+Click the widget to open **Controls**. Click the chart on a large widget to open **History**. The widgets display the heater selected in DrePilot. To switch heaters, click the heater name in the quick panel or choose **Heaters** in the main window.
 
-The timestamp is the last confirmed reading. Keep DrePilot running for updates. macOS schedules widget refreshes, so a recent change may appear in the app first. The widget schedules an expired state after 30 minutes without a new reading. Check the app or the heater itself for current power and timer status.
+The timestamp is the last confirmed reading. **Mac** marks a timer that needs the app to stay open. **Heater** marks a confirmed device countdown. Keep DrePilot running for updates. macOS schedules widget refreshes, so a recent change may appear in the app first. The widget schedules an expired state after 30 minutes without a new reading. Check the app or the heater itself for current power and timer status.
 
 Widgets use a small shared file on this Mac containing the heater name, readings, mode, timer and a summary of local room history. The widget has no Dreo credentials or network access. Signing out clears the file and requests a widget refresh. The gallery uses sample data.
 
@@ -83,7 +83,7 @@ Disconnecting leaves the heater’s settings in place. Standard controls remain 
 
 ## Timers and Mac alerts
 
-In **Timer & alerts**, choose a sleep timer from 1 to 719 minutes. The heater must be online, on and unlocked. When the heater supports its own countdown, **Start heater timer** requests it. Wait for confirmation and check the reported timer before quitting.
+In **Timer & alerts**, choose a sleep timer from 1 to 719 minutes. The heading tells you whether the Mac or the heater runs it. If the link to Dreo Home is out of date, press **⌘R** to check the existing countdown before making changes. The heater must be online, on and unlocked. When the heater supports its own countdown, **Start heater timer** requests it. Wait for confirmation and check the reported timer before quitting.
 
 **Start Mac timer** sends one off request when the timer is due. Keep DrePilot running and signed in on an awake, online Mac. Quitting or signing out cancels the timer. A request more than a minute overdue is skipped. Check the heater if power off is unconfirmed.
 

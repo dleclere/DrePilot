@@ -103,6 +103,13 @@ private let isVisualTest = CommandLine.arguments.contains { ["--check-menu", "--
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
+    // Opening DrePilot again in Finder or Spotlight is an explicit request.
+    // A normal launch at login still creates only the menu bar item.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if launchComplete { showMain() }
+        return false
+    }
+
     func showMain() {
         let window: NSWindow
         if let mainWindow {
@@ -148,7 +155,7 @@ private let isVisualTest = CommandLine.arguments.contains { ["--check-menu", "--
             alert.addButton(withTitle: "Quit")
             if alert.runModal() != .alertSecondButtonReturn { return .terminateCancel }
         }
-        model.flushHistory()
+        model.prepareForTermination()
         widgets?.publish(model)
         return .terminateNow
     }
@@ -192,8 +199,14 @@ struct MainView: View {
 private struct UnconfirmedPreview: HeaterService, SessionStore {
     let heater = PreviewHeater(nativeFahrenheit: true)
     func login(email: String, password: String, route: LoginRoute) async throws -> Session { try Session("preview:EU") }
-    func heaters(_ session: Session) async throws -> [Heater] { [heater.device] }
-    func read(_ device: Heater, _ session: Session) async throws -> Reading { try heater.read() }
+    func heaters(_ session: Session) async throws -> [Heater] {
+        guard CommandLine.arguments.contains("--check-menu") else { return [heater.device] }
+        return [heater.device, Heater(["deviceSn": "preview-study", "deviceName": "Study", "model": "DR-HSH006S"])!]
+    }
+    func read(_ device: Heater, _ session: Session) async throws -> Reading {
+        if device.id == heater.device.id { return try heater.read() }
+        return try Reading(["connected": true, "power_switch": false, "temperature": 17], device: device)
+    }
     func write(_ change: Change, to device: Heater, session: Session) async throws {
         try await Task.sleep(nanoseconds: 900_000_000)
     }

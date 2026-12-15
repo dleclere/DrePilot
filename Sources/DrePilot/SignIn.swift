@@ -51,6 +51,13 @@ struct SignIn: View {
             email = hint.email
             route = hint.route
             remember = hint.remember
+        }
+        .task(id: model.restoring) {
+            guard !model.restoring else { return }
+            // Let AppKit finish detaching the controls toolbar before focusing
+            // the form, including when returning from the offline preview.
+            await Task.yield()
+            guard !Task.isCancelled, focus == nil else { return }
             focus = email.isEmpty ? .email : .password
         }
     }
@@ -75,11 +82,12 @@ struct SignIn: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Mark()
                     Spacer(minLength: 0)
-                    Text("Dreo Atom 316S")
+                    Text("Menu bar controls")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(Color.ink)
-                    Text("DR-HSH006S")
-                        .font(.caption.monospaced())
+                    Text("Click the heat waves for quick controls. Right-click for Advanced Controls and Settings.")
+                        .font(.callout)
+                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(Color.dim)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

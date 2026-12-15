@@ -1,5 +1,10 @@
 import Foundation
 
+enum TimerSource: String, Codable {
+    case mac, heater
+    var name: String { self == .mac ? "Mac" : "Heater" }
+}
+
 // The entire data contract between the desktop app and the sandboxed extension.
 // No device IDs, credentials, command requests or network access are needed.
 struct WidgetReading: Codable, Equatable {
@@ -23,6 +28,8 @@ struct WidgetReading: Codable, Equatable {
     let fan: Int?
     let timer: Date?
     let history: [Point]
+    // Snapshots from older releases have no source. Never guess which it was.
+    var timerSource: TimerSource?
 
     var expires: Date { date.addingTimeInterval(Self.lifetime) }
     func isFresh(at now: Date) -> Bool { date <= now && now < expires }

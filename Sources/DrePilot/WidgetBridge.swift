@@ -7,16 +7,14 @@ extension Controller {
     // Use confirmed device data only. A pending edit can be rolled back by Dreo.
     func widgetReading(at now: Date) -> WidgetReading? {
         guard signedIn, !demo, let device = selected else { return nil }
-        guard let r = reported, r.device.id == device.id, !failedRead, r.online,
-              (0...45).contains(now.timeIntervalSince(r.time)) else {
+        guard let r = currentReading(at: now) else {
             let offline = !failedRead && reported?.device.id == device.id && reported?.online == false
             return WidgetReading(name: device.name, date: reported?.time ?? now,
                                  status: offline ? .offline : .unavailable, room: nil, mode: nil,
                                  target: nil, fan: nil, timer: nil, history: [])
         }
-        let home = reportedHome.flatMap { h in
-            linked && h.id == device.id && h.online && (0...45).contains(now.timeIntervalSince(h.time)) ? h : nil
-        }
+        let home = currentHome(at: now)
+        let timer = confirmedTimer(at: now)
         let on = r.on == true
         let start = now.addingTimeInterval(-86400)
         // A 15-minute bucket keeps the chart small while retaining the day's extremes.
@@ -34,7 +32,7 @@ extension Controller {
                              status: on ? .on : r.on == false ? .standby : .unknown,
                              room: r.room, mode: on ? r.modeName : nil, target: r.canSetTarget ? r.preciseTarget : nil,
                              fan: on && r.fanOnly && home?.hasFan == true ? home?.fan : nil,
-                             timer: on ? localEnd ?? home?.offDate : nil, history: points)
+                             timer: on ? timer?.end : nil, history: points, timerSource: on ? timer?.source : nil)
     }
 }
 
@@ -64,7 +62,8 @@ extension Controller {
         let changed = previous?.status != reading?.status || lastDevice != model.selected?.id ||
             previous?.name != reading?.name || previous?.mode != reading?.mode ||
             previous?.target != reading?.target || previous?.fan != reading?.fan ||
-            previous?.timer != reading?.timer || previous?.history.isEmpty != reading?.history.isEmpty
+            previous?.timer != reading?.timer || previous?.timerSource != reading?.timerSource ||
+            previous?.history.isEmpty != reading?.history.isEmpty
         // Avoid a disk write on every poll and a WidgetKit reload on every sample.
         if !changed, let before = previous, let after = reading, before.room == after.room,
            after.date.timeIntervalSince(before.date) < 60, now < nextReload { return }

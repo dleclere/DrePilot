@@ -51,7 +51,7 @@ struct MacSettings: View {
             if model.signedIn && !model.demo {
                 Section("Account") {
                     LabeledContent("Dreo region", value: model.region)
-                    LabeledContent("Heater", value: model.selected?.name ?? "No heater selected")
+                    LabeledContent("Heater", value: model.selected.map(model.heaterName) ?? "No heater selected")
                     if model.autoRenewalEnabled {
                         Button("Turn Off Automatic Renewal") { model.disableRenewal() }
                             .disabled(model.inUse)

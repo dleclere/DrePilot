@@ -38,7 +38,7 @@ struct Comfort: View {
     var body: some View {
         AdaptivePanels {
             VStack(spacing: 14) {
-                Panel(title: "Sleep timer", icon: "moon.stars") { timer }
+                Panel(title: timerTitle, icon: "moon.stars") { timer }
                 Panel(title: "Room thermometer", icon: "thermometer.medium") {
                     if model.hasSensor {
                         HStack {
@@ -76,17 +76,29 @@ struct Comfort: View {
             .font(.body).sheet(isPresented: $chooseSensor) { FormSheet(layout: layout, width: 460) { SensorSetup(model: model) } }
     }
 
+    private var timerTitle: String {
+        if model.localEnd != nil || !model.linked { return "Mac sleep timer" }
+        if model.currentHome(at: Date()) == nil { return "Sleep timer" }
+        return model.home?.timerOff == nil ? "Mac sleep timer" : "Heater sleep timer"
+    }
+
     @ViewBuilder private var timer: some View {
         let onboard = model.home?.timerOff != nil && model.localEnd == nil
         let running = (model.home?.timerOff ?? 0) > 0
         let anyTimer = running || model.localEnd != nil
-        let enabled = onboard ? model.canSend(.timer(minutes)) :
-            model.reported?.on == true && model.available(.power(false)) && !reading.locked && (!model.linked || model.home?.online == true)
-        if anyTimer {
+        let enabled = onboard ? model.canSend(.timer(minutes)) : model.canStartMacTimer
+        let waiting = model.localEnd == nil && model.linked && model.currentHome(at: Date()) == nil
+        if waiting {
+            Label("Waiting for a current timer reading", systemImage: "clock.arrow.circlepath")
+                .font(.headline)
+        } else if anyTimer {
             if let end = model.localEnd ?? model.home?.offDate, end > Date() {
-                Text("Off at " + end.formatted(date: .omitted, time: .shortened))
+                Text((model.changingTimer ? "Setting for " : "Off at ") + end.formatted(date: .omitted, time: .shortened))
                     .font(.system(size: 31, weight: .semibold, design: .rounded))
+                    .lineLimit(1).minimumScaleFactor(0.75)
                 Text(end, style: .timer).monospacedDigit().font(.title3).foregroundStyle(Color.dim)
+            } else if model.localEnd != nil {
+                Text("Waiting to confirm power off…").font(.headline)
             } else { Text("Heater reports a \(model.home?.timerOff ?? 0) min timer").font(.headline) }
             Button(model.localEnd == nil ? "Cancel heater timer" : "Cancel Mac timer") {
                 if model.localEnd != nil { model.cancelMacTimer() }
@@ -115,12 +127,16 @@ struct Comfort: View {
         }
         if model.changingTimer {
             Note(running ? "Waiting for the heater to confirm the countdown. Keep DrePilot open until it’s confirmed." : "Waiting for the heater to confirm cancellation.")
-        } else if !anyTimer && (!reading.online || reading.on != true || reading.locked) {
+        } else if waiting {
+            Note("Refresh with ⌘R to check Dreo Home before changing a timer. An existing heater timer may still be running.")
+        } else if !anyTimer && (model.currentReading(at: Date()) == nil || reading.on != true || reading.locked) {
             Note("The heater must be online, on and unlocked to set a timer.")
-        } else if !anyTimer && model.linked && model.home?.online != true {
-            Note("Refresh Dreo Home to check for an existing heater timer.")
+        } else if running && reading.locked {
+            Note("Unlock the heater in Controls to cancel this timer.")
+        } else if (!anyTimer && !enabled) || (running && model.localEnd == nil && !model.canSend(.timer(0))) {
+            Note("Timer controls are unavailable. Refresh with ⌘R to check the heater.")
         } else if onboard {
-            Note("Stored on the heater after Dreo confirms. You can then quit DrePilot. Check the heater if the timer is unconfirmed.")
+            Note(running ? "The heater runs this timer even if you quit DrePilot." : "Once Dreo confirms the timer, it runs on the heater even if you quit DrePilot.")
         } else {
             Note("DrePilot sends one off request. Keep the Mac awake, online and signed in with DrePilot running. Quitting cancels this timer.")
         }

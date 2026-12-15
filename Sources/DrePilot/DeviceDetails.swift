@@ -60,13 +60,14 @@ struct DeviceDetails: View {
             Panel(title: "Diagnostics", icon: "waveform.path.ecg") {
                 let reading = model.reported ?? self.reading
                 detail("Model", reading.device.model)
-                detail("Cloud", reading.online && !model.failedRead ? "Connected" : "Unavailable")
-                detail("Room", reading.room.map(degrees) ?? "—")
-                detail("Power", yesNo(reading.on, "On", "Standby"))
-                if let lock = reading.extras.first(where: { $0.id == "childlock_switch" }) {
+                let live = model.currentReading(at: Date())
+                detail("Cloud", live != nil ? "Connected" : "Unavailable")
+                detail("Room", live?.room.map(degrees) ?? "—")
+                detail("Power", yesNo(live?.on, "On", "Standby"))
+                if let lock = live?.extras.first(where: { $0.id == "childlock_switch" }) {
                     detail("Child lock", lock.value ? "On" : "Off")
                 }
-                if let h = model.reportedHome {
+                if let h = model.currentHome(at: Date()) {
                     Divider()
                     detail("Heating element", yesNo(h.element, "Active", "Idle"))
                     detail("Cooldown", h.cooldown.map { $0 == 0 ? "Inactive" : "Reported \($0)" } ?? "—")

@@ -113,7 +113,7 @@ extension SampleRenderer {
         model.simulateMenuHeat()
         await pause()
         checkColour("MenuHeating", heating: true)
-        precondition(button().toolTip == "Living room · Eco · Heating")
+        precondition(button().toolTip?.components(separatedBy: "\n").first == "Living room · Eco · Heating")
         precondition(button().accessibilityLabel()?.contains("DrePilot") == true)
         precondition(button().title == degrees(19.4))
         model.showMenuTemperature = false
@@ -122,16 +122,34 @@ extension SampleRenderer {
         model.disconnectHome()
         await pause()
         checkColour("MenuNeutralIcon", heating: false)
+        await setPanel(open: true)
+        capture("MenuHeaters")
+        precondition(model.devices.count == 2)
+        await model.choose(model.devices[1])
+        await pause()
+        precondition(model.selected?.name == "Study" && model.reading?.on == false)
+        capture("MenuStudy")
+        model.connectionInterrupted()
+        await pause()
+        precondition(model.currentReading(at: Date()) == nil)
+        capture("MenuDisconnected")
+        await model.connectionRestored()
+        await pause()
+        precondition(model.currentReading(at: Date())?.device.id == "preview-study")
+        await setPanel(open: false)
+        print("Multiple heaters and read-only recovery passed")
         model.leave()
         await pause()
         await setPanel(open: true)
-        precondition(button().toolTip == "Heater controls")
+        precondition(button().toolTip?.components(separatedBy: "\n").first == "Heater controls")
         capture("MenuSignedOut")
+        precondition(button().toolTip?.contains("Right-click") == true)
+        precondition(menu.commandMenu().item(withTitle: "Advanced Controls")?.keyEquivalent == "o")
         precondition(menu.commandMenu().item(withTitle: "Refresh")?.isEnabled == false)
         await setPanel(open: false)
         model.startPreview()
         await setPanel(open: true)
-        precondition(button().toolTip == "Offline preview")
+        precondition(button().toolTip?.components(separatedBy: "\n").first == "Offline preview")
         capture("Menu")
         let initial = model.reading!.nativeTarget!
         // Keep the picker in the same place while the controls below it change.
@@ -212,9 +230,14 @@ extension SampleRenderer {
         mainWindow()!.performClose(nil)
         await pause()
         precondition(mainWindow() == nil && button().window?.isVisible == true)
-        let reopened = await openControls()
-        precondition(reopened === window)
-        print("Reopening a closed window passed")
+        await setPanel(open: true)
+        let shortcut = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel().window!.windowNumber,
+            context: nil, characters: "o", charactersIgnoringModifiers: "o", isARepeat: false, keyCode: 31)!
+        precondition(panel().window!.performKeyEquivalent(with: shortcut))
+        await pause()
+        precondition(mainWindow() === window && menu.panel == nil)
+        print("Reopening a closed window with Command-O passed")
     }
 }
 #endif
