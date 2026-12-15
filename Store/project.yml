@@ -1,0 +1,57 @@
+name: DrePilot
+options:
+  deploymentTarget:
+    macOS: '14.0'
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    MACOSX_DEPLOYMENT_TARGET: '14.0'
+    ONLY_ACTIVE_ARCH: NO
+    CODE_SIGN_STYLE: Automatic
+    DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+targets:
+  ThermalCore:
+    type: library.static
+    platform: macOS
+    sources:
+      - ../Sources/ThermalCore
+    settings:
+      base:
+        SKIP_INSTALL: YES
+        DEFINES_MODULE: YES
+  DrePilot:
+    type: application
+    platform: macOS
+    sources:
+      - ../Sources/DrePilot
+      - path: Generated/Assets.xcassets
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: ../Resources
+        excludes: [Info.plist]
+        buildPhase: resources
+      - path: Generated/DrePilot-LICENSE.txt
+        buildPhase: resources
+    dependencies:
+      - target: ThermalCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.hearth.dreo
+        MARKETING_VERSION: 1.7.2
+        CURRENT_PROJECT_VERSION: '12'
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Generated/Info.plist
+        CODE_SIGN_ENTITLEMENTS: DrePilot.entitlements
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        COMBINE_HIDPI_IMAGES: YES
+        SKIP_INSTALL: NO
+schemes:
+  DrePilot:
+    build:
+      targets:
+        DrePilot: all
+    archive:
+      config: Release

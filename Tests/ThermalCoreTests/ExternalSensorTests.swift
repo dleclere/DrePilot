@@ -3,6 +3,26 @@ import XCTest
 @testable import ThermalCore
 
 final class ExternalSensorTests: XCTestCase {
+    func testSelectedFileAllowsRepeatReadsAndRespectsAnEditedSource() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let picked = dir.appendingPathComponent("room probe.json")
+        let other = dir.appendingPathComponent("other.json")
+        try Data("19.5".utf8).write(to: picked)
+        try Data("21.5".utf8).write(to: other)
+        let selected = try ExternalSensor(source: picked.absoluteString, pickedFile: picked)
+        let first = try await selected.read()
+        XCTAssertEqual(first, 19.5)
+        try Data("20.0".utf8).write(to: picked)
+        let second = try await selected.read()
+        XCTAssertEqual(second, 20)
+        let edited = try ExternalSensor(source: other.absoluteString, pickedFile: picked)
+        let changed = try await edited.read()
+        XCTAssertEqual(changed, 21.5)
+        XCTAssertThrowsError(try ExternalSensor(source: picked.absoluteString, token: "fixture", pickedFile: picked))
+    }
+
     func testSimpleTemperatureDefaultsToCelsiusAndAcceptsFahrenheit() throws {
         XCTAssertEqual(try ExternalSensor.decode(Data(#"{"temperature":21.5}"#.utf8)), 21.5, accuracy: 0.0001)
         XCTAssertEqual(try ExternalSensor.decode(Data(#"{"temperature":68,"unit":"F"}"#.utf8)), 20, accuracy: 0.0001)

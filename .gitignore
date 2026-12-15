@@ -30,3 +30,7 @@ output/
 *.pfx
 *.keychain-db
 *.xcarchive/
+
+# Local Mac App Store builds
+Store/Generated/
+Store/DrePilot.xcodeproj/

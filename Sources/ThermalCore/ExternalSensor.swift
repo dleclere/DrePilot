@@ -12,7 +12,7 @@ public struct ExternalSensor {
         case endpoint(URL)
     }
 
-    public init(source: String, token: String = "") throws {
+    public init(source: String, token: String = "", pickedFile: URL? = nil) throws {
         guard !source.isEmpty, source.rangeOfCharacter(from: .whitespacesAndNewlines) == nil else {
             throw ExternalSensorError.invalidSource
         }
@@ -36,7 +36,13 @@ public struct ExternalSensor {
             guard token.isEmpty, url.host == nil || url.host == "" || url.host == "localhost" else {
                 throw ExternalSensorError.invalidSource
             }
-            selected = .file(url)
+            // NSOpenPanel can attach sandbox access to the URL itself. Use it only
+            // while the user has left the selected location unchanged.
+            if let pickedFile, pickedFile.isFileURL, source == pickedFile.absoluteString {
+                selected = .file(pickedFile)
+            } else {
+                selected = .file(url)
+            }
         } else {
             guard let scheme = url.scheme?.lowercased(),
                   let host = url.host, !host.isEmpty,
@@ -60,6 +66,8 @@ public struct ExternalSensor {
     public func read() async throws -> Double {
         switch source {
         case .file(let url):
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             do {
                 let info = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
                 guard info.isRegularFile == true, let size = info.fileSize, size <= 1_048_576 else {

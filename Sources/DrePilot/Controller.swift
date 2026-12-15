@@ -606,10 +606,10 @@ extension Controller {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)) { _ in }
     }
 
-    func attachSensor(source: String, token: String) async {
+    func attachSensor(source: String, token: String, pickedFile: URL? = nil) async {
         guard signedIn, !demo, !sensorBusy else { return }
         do {
-            let input = try ExternalSensor(source: source, token: token)
+            let input = try ExternalSensor(source: source, token: token, pickedFile: pickedFile)
             await updateSensor(input)
         } catch { sensorError = error.localizedDescription }
     }

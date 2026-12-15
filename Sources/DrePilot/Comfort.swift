@@ -124,6 +124,7 @@ private struct SensorSetup: View {
     @ObservedObject var model: Controller
     @Environment(\.dismiss) var dismiss
     @State private var source = ""
+    @State private var pickedFile: URL?
     @State private var token = ""
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -135,7 +136,11 @@ private struct SensorSetup: View {
                     let picker = NSOpenPanel()
                     picker.canChooseDirectories = false
                     picker.allowsMultipleSelection = false
-                    if picker.runModal() == .OK, let url = picker.url { source = url.absoluteString; token = "" }
+                    if picker.runModal() == .OK, let url = picker.url {
+                        pickedFile = url
+                        source = url.absoluteString
+                        token = ""
+                    }
                 }
             }
             SecureField("Optional bearer token", text: $token)
@@ -146,7 +151,7 @@ private struct SensorSetup: View {
                 Button("Cancel") { model.disconnectSensor(); dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Connect") {
                     Task {
-                        await model.attachSensor(source: source, token: token)
+                        await model.attachSensor(source: source, token: token, pickedFile: pickedFile)
                         if model.hasSensor { token = ""; dismiss() }
                     }
                 }.keyboardShortcut(.defaultAction).disabled(model.sensorBusy || source.isEmpty)
