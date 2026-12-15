@@ -3,14 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>DrePilot — Dreo heater controls for the Mac menu bar</title>
-  <meta name="description" content="Control a Dreo heater from the Mac menu bar. See the quick controls, temperature history and widgets for the desktop and Notification Centre.">
+  <meta name="google-site-verification" content="uOmWmzV-S20U5agNonNe30vLQ3m0d32EcAzRVmK55_k">
+  <title>DrePilot — Free Dreo heater app for the Mac menu bar</title>
+  <meta name="description" content="Control your Dreo space heater from the Mac menu bar with DrePilot. Adjust Eco mode, see heating activity and add a temperature widget. Tested on the Atom 316S.">
+  <meta name="robots" content="max-image-preview:large">
   <meta name="theme-color" content="#fffbf5">
   <link rel="canonical" href="https://dleclere.github.io/DrePilot/">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <meta property="og:title" content="DrePilot — Your Dreo heater, one click away">
-  <meta property="og:description" content="Change modes in the menu bar and check the room from a widget. See DrePilot for Mac in action.">
+  <meta property="og:description" content="A free, open-source Mac app for Dreo space heaters. Adjust Eco mode from the menu bar and see the room temperature on your desktop.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://dleclere.github.io/DrePilot/">
   <meta property="og:image" content="https://dleclere.github.io/DrePilot/assets/social.png?v=1.8.4">
@@ -18,7 +20,25 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css?v=1.8.4">
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"DrePilot","softwareVersion":"1.8.4","operatingSystem":"macOS 14 or later","applicationCategory":"UtilitiesApplication","url":"https://dleclere.github.io/DrePilot/","downloadUrl":"https://github.com/dleclere/DrePilot/releases/download/v1.8.4/DrePilot-1.8.4.zip","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "@id": "https://dleclere.github.io/DrePilot/#app",
+    "name": "DrePilot",
+    "description": "Free, open-source Mac menu bar app for controlling Dreo space heaters, tested with the Dreo Atom 316S (DR-HSH006S).",
+    "softwareVersion": "1.8.4",
+    "operatingSystem": "macOS 14 or later",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://dleclere.github.io/DrePilot/",
+    "sameAs": "https://github.com/dleclere/DrePilot",
+    "image": "https://dleclere.github.io/DrePilot/assets/icon.png",
+    "screenshot": "https://dleclere.github.io/DrePilot/assets/overview.webp",
+    "softwareHelp": {"@type": "WebPage", "url": "https://dleclere.github.io/DrePilot/support.html"},
+    "downloadUrl": "https://github.com/dleclere/DrePilot/releases/download/v1.8.4/DrePilot-1.8.4.zip",
+    "license": "https://github.com/dleclere/DrePilot/blob/main/LICENSE",
+    "isAccessibleForFree": true,
+    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
+  }
   </script>
   <script src="site.js?v=1.8.4" defer></script>
 </head>
@@ -40,7 +60,7 @@
     <div class="pitch">
       <a class="version" href="https://github.com/dleclere/DrePilot/releases/tag/v1.8.4"><span></span>DrePilot 1.8.4 for macOS <svg class="ico small"><use href="#arrow"/></svg></a>
       <h1 id="intro">Your heater,<br><em>one click away.</em></h1>
-      <p>Adjust your Dreo heater from the Mac menu bar. Check the room temperature on your desktop or in Notification Centre.</p>
+      <p>DrePilot is a free, open-source Mac app for Dreo space heaters. Adjust the heat from the menu bar and see the room temperature on your desktop.</p>
       <div class="actions">
         <a class="button" href="https://github.com/dleclere/DrePilot/releases/download/v1.8.4/DrePilot-1.8.4.zip"><svg class="ico"><use href="#down"/></svg>Download for Mac</a>
         <a class="text-link" href="#setup">How to install <span>↓</span></a>
@@ -170,7 +190,7 @@
   <section class="wrap faq" id="faq">
     <div><span class="eyebrow">FAQ</span><h2>Good to know.</h2><a class="text-link" href="https://github.com/dleclere/DrePilot/blob/main/Documentation/Guide.md">Read the user guide <svg class="ico small"><use href="#arrow"/></svg></a></div>
     <div>
-      <details open><summary>Which heaters work with DrePilot?</summary><p>DrePilot was built and tested with the Dreo Atom 316S (DR-HSH006S). Other Dreo heaters may appear, but compatibility and features can vary by model and firmware.</p></details>
+      <details open><summary>Which heaters work with DrePilot?</summary><p>DrePilot was built and tested with the Dreo Atom 316S (DR-HSH006S). Other Dreo heaters may appear, but compatibility and features can vary by model and firmware.</p><p><a class="text-link" href="dreo-atom-316s-mac.html">Set up the Atom 316S on your Mac →</a></p></details>
       <details><summary>Do I need a Dreo account?</summary><p>Yes, for a real heater. Pair it in Dreo Home first. DrePilot uses Dreo’s cloud. You can explore the app without an account in offline preview. The demo on this page uses simulated readings and never connects to a heater.</p></details>
       <details><summary>Why is the icon sometimes grey?</summary><p>Eco mode can be on while the element rests. The orange icon requires a recent activity report from the optional Dreo Home connection. Cloud updates can take a moment.</p></details>
       <details><summary>Where is my data stored?</summary><p>DrePilot saves temperature history on your Mac. It can remember session tokens in Keychain if you choose. It doesn’t save your password. Clearing history in the app removes saved readings for that heater.</p></details>

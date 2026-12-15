@@ -4,8 +4,8 @@
 
 <h1 align="center">DrePilot</h1>
 
-<p align="center"><strong>Your Dreo heater, one click away.</strong><br>
-A native SwiftUI menu bar app for room temperature, Eco controls and heating activity.</p>
+<p align="center"><strong>Control your Dreo space heater from the Mac menu bar.</strong><br>
+DrePilot is a free, open-source macOS app for checking room temperature, adjusting Eco mode and seeing when your heater is actively heating.</p>
 
 <p align="center">
   <a href="https://github.com/dleclere/DrePilot/releases/download/v1.8.4/DrePilot-1.8.4.zip"><strong>Download DrePilot 1.8.4 for Mac</strong></a> &nbsp; · &nbsp;
@@ -31,6 +31,8 @@ A native SwiftUI menu bar app for room temperature, Eco controls and heating act
 2. If you’re upgrading, quit the previous version. Drag **DrePilot** into **Applications** and open it.
 3. Click the **three heat waves** in the menu bar and choose **Sign In**. DrePilot starts in the menu bar without a window or Dock icon.
 4. Choose **Try offline preview** to explore with simulated readings, or sign in with the Dreo account you used to pair your heater. For UK accounts, choose **Europe (UK / EU)**.
+
+**Dreo Atom 316S (DR-HSH006S)** &nbsp; Follow the [Mac setup guide](https://dleclere.github.io/DrePilot/dreo-atom-316s-mac.html) to connect Dreo Home, read the orange heating indicator and add a temperature widget.
 
 **Upgrading from 1.7.0?** The signing identity changed in 1.7.1. macOS may ask for permission to restore each saved Dreo session from Keychain. Check that the request comes from DrePilot before approving it. If your readings are already updating, no action is needed.
 
