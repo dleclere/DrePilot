@@ -15,7 +15,7 @@ struct DeviceDetails: View {
                 Panel(title: "Dreo Home", icon: "link") {
                     if model.linked {
                         HStack {
-                            Circle().fill(home?.online == true ? Color(hex: 0x468064) : Color.dim).frame(width: 8, height: 8)
+                            Circle().fill(home?.online == true ? Color.green : Color.dim).frame(width: 8, height: 8)
                             Text(model.demo ? "Simulated connection" : "Extra controls linked").font(.headline)
                             Spacer()
                             if !model.demo {
@@ -27,7 +27,7 @@ struct DeviceDetails: View {
                         }
                     } else if reading.device.model.uppercased() == "DR-HSH006S" {
                         Note("Connect to turn the menu bar icon orange while the heating element is active. This also enables supported timers, calibration, fan speeds and window detection.")
-                        Button("Connect Dreo Home…") { showLogin = true }.buttonStyle(SolidButton()).disabled(model.inUse)
+                        Button("Connect Dreo Home…") { showLogin = true }.primaryAction().disabled(model.inUse)
                     } else { Note("Extra controls are available for the DR-HSH006S.") }
                     if let error = model.homeError { Text(error).foregroundStyle(Color.copper).font(.callout) }
                 }
@@ -47,9 +47,11 @@ struct DeviceDetails: View {
                     } else { Note(model.linked ? "No calibration value reported." : "Link Dreo Home to check calibration and window detection.") }
                     if let window = home?.window {
                         Divider()
-                        Toggle("Open-window detection", isOn: Binding(get: { window }, set: { value in
+                        Toggle(isOn: Binding(get: { window }, set: { value in
                             model.requestHome(.window(value), for: reading.device.id)
-                        })).toggleStyle(.switch).disabled(!model.canSend(.window(!window)))
+                        })) {
+                            Text("Open-window detection").frame(maxWidth: .infinity, alignment: .leading)
+                        }.toggleStyle(.switch).disabled(!model.canSend(.window(!window)))
                         Note("Changes the heater’s own setting. Choose Mac notifications in Timer & alerts.")
                     }
                     if reading.locked { Note("Child lock is on. Unlock in Controls to change heater settings.") }
@@ -78,7 +80,7 @@ struct DeviceDetails: View {
                 if let version = home?.module ?? reading.device.moduleVersion { detail("Module firmware", version) }
                 if let version = home?.mcu ?? reading.device.mcuVersion { detail("Heater firmware", version) }
             }
-        }.controlSize(.small).font(.system(size: 14))
+        }.controlSize(.regular).font(.body)
         .sheet(isPresented: $showLogin) { FormSheet(layout: layout, width: 450) { HomeSignIn(model: model) } }
         .alert("Change heater calibration?", isPresented: Binding(get: { offset != nil },
                 set: { if !$0 { offset = nil } }), presenting: offset) { v in
@@ -97,8 +99,8 @@ struct DeviceDetails: View {
         HStack {
             Text(title).foregroundStyle(Color.dim)
             Spacer()
-            Text(value).fontWeight(.medium).monospacedDigit().lineLimit(1)
-        }.font(.system(size: 13.5))
+            Text(value).fontWeight(.medium).monospacedDigit().lineLimit(1).textSelection(.enabled)
+        }.font(.body)
     }
 }
 

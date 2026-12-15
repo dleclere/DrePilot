@@ -90,7 +90,7 @@ See the [user guide](Documentation/Guide.md) for pairing, troubleshooting and ex
 
 ## Build from source
 
-Use a Mac with Xcode and Swift 5.10 or later. The app has no third-party runtime dependencies. The build script signs the app locally by default. For the Apple-notarized app, use the [official release](https://github.com/dleclere/DrePilot/releases/tag/v1.7.1).
+Use Xcode 26 or later to build with the macOS 26 SDK. The app runs on macOS 14 or later and has no third-party runtime dependencies. The build script signs the app locally by default. For the Apple-notarized app, use the [official release](https://github.com/dleclere/DrePilot/releases/tag/v1.7.1).
 
 ```sh
 git clone https://github.com/dleclere/DrePilot.git

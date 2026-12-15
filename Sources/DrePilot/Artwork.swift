@@ -5,12 +5,7 @@ extension Color {
         self.init(.sRGB, red: Double((hex >> 16) & 255) / 255,
                   green: Double((hex >> 8) & 255) / 255, blue: Double(hex & 255) / 255, opacity: 1)
     }
-    static let ink = Color(hex: 0x262521)
-    static let paper = Color(hex: 0xf8f7f4)
-    static let copper = Color(hex: 0xb5441d)
     static let ember = Color(hex: 0xff9257)
-    static let dim = Color(hex: 0x68665f)
-    static let line = Color(hex: 0xe3e0d9)
 }
 
 struct Mark: View {
@@ -71,10 +66,14 @@ struct Dial: View {
     var fraction: Double
     var bright: Bool
     var diameter: CGFloat = 231
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
     var body: some View {
         ZStack {
             Canvas { context, size in
                 let r = size.width / 2
+                let tickColor = Color.primary.opacity(contrast == .increased ? 0.42 : 0.17)
+                let hot = scheme == .dark ? Color.ember : Color(hex: 0xe3651b)
                 let center = CGPoint(x: r, y: r)
                 let fraction = max(0, min(1, fraction))
                 for i in 0...72 {
@@ -87,22 +86,25 @@ struct Dial: View {
                     tick.move(to: point(r - (i.isMultiple(of: 6) ? 21 : 14)))
                     tick.addLine(to: point(r - 5))
                     let active = progress <= fraction && bright
-                    context.stroke(tick, with: .color(active ? .ember : .white.opacity(0.21)),
+                    context.stroke(tick, with: .color(active ? hot : tickColor),
                                    style: .init(lineWidth: i.isMultiple(of: 6) ? 3 : 2, lineCap: .round))
                 }
                 if bright {
                     let a = (135 + 270 * fraction) * Double.pi / 180
                     let dot = CGRect(x: r + cos(a)*(r-12)-5, y: r + sin(a)*(r-12)-5, width: 10, height: 10)
-                    context.fill(Path(ellipseIn: dot.insetBy(dx:-3,dy:-3)), with: .color(.ember.opacity(0.35)))
+                    context.fill(Path(ellipseIn: dot.insetBy(dx:-3,dy:-3)), with: .color(hot))
                     context.fill(Path(ellipseIn: dot), with: .color(.white))
                 }
             }
             VStack(spacing: 6) {
-                Text(caption).font(.system(size: min(16, max(12, diameter * 0.055)), weight: .medium)).foregroundStyle(.white.opacity(0.75))
+                Text(caption).font(.system(size: min(16, max(12, diameter * 0.055)), weight: .medium)).foregroundStyle(.secondary)
                 Text(value).font(.system(size: diameter * 0.235, weight: .medium, design: .rounded))
                     .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6).frame(width: diameter * 0.68)
-                    .foregroundStyle(.white).contentTransition(.numericText())
+                    .foregroundStyle(.primary).contentTransition(.numericText())
             }.offset(y: -4)
         }.frame(width: diameter, height: diameter)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(caption)
+            .accessibilityValue(value)
     }
 }

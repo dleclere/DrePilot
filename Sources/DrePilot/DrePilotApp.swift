@@ -1,12 +1,16 @@
 import SwiftUI
 import ThermalCore
 
+#if DEBUG
+private let isVisualTest = CommandLine.arguments.contains { ["--check-menu", "--check-window", "--render-samples", "--preview-window"].contains($0) }
+#endif
+
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     // The session, polling and timers belong to the app, even when the
     // full controls have never been opened.
     let model: Controller = {
         #if DEBUG
-        if CommandLine.arguments.contains("--check-menu") {
+        if isVisualTest {
             let stub = UnconfirmedPreview()
             return Controller(service: stub, storage: stub, wait: { _ in })
         }
@@ -17,6 +21,12 @@ import ThermalCore
     private lazy var menu = MenuBarItem(model: model) { [weak self] in self?.showMain() }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG
+        if isVisualTest {
+            if CommandLine.arguments.contains("--dark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
+            if CommandLine.arguments.contains("--light") { NSApp.appearance = NSAppearance(named: .aqua) }
+        }
+        #endif
         _ = menu
         #if DEBUG
         // A bare SwiftPM executable launches without the bundle's LSUIElement.
@@ -27,6 +37,11 @@ import ThermalCore
                 await SampleRenderer.checkMenu(model, menu: menu)
                 NSApp.terminate(nil)
             }
+            return
+        }
+        if CommandLine.arguments.contains("--preview-window") {
+            model.startPreview()
+            showMain()
             return
         }
         if CommandLine.arguments.contains("--check-window") {
@@ -63,15 +78,11 @@ import ThermalCore
         if let mainWindow {
             window = mainWindow
         } else {
-            window = NSWindow(contentViewController: NSHostingController(rootView: MainView(model: model)))
-            window.title = "DrePilot"
-            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-            window.isReleasedWhenClosed = false
-            window.isRestorable = false
-            window.contentMinSize = DrePilotLayout.minimum
-            window.setContentSize(DrePilotLayout.initial)
-            window.center()
-            window.setFrameAutosaveName("HearthControls") // Preserve existing window size across the rename.
+            #if DEBUG
+            window = ControlsWindow(model: model, restoreFrame: !isVisualTest)
+            #else
+            window = ControlsWindow(model: model)
+            #endif
             mainWindow = window
         }
         NSApp.activate(ignoringOtherApps: true)
@@ -116,8 +127,7 @@ struct MainView: View {
         }
         .frame(minWidth: DrePilotLayout.minimum.width, idealWidth: DrePilotLayout.initial.width, maxWidth: .infinity,
                minHeight: DrePilotLayout.minimum.height, idealHeight: DrePilotLayout.initial.height, maxHeight: .infinity)
-        .background(Color.paper).foregroundStyle(Color.ink).tint(.copper)
-        .environment(\.colorScheme, .light)
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 }
 
@@ -144,11 +154,13 @@ private struct UnconfirmedPreview: HeaterService, SessionStore {
             print("No visible main window")
             return
         }
+        let original = window.frame
+        model.startPreview()
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        precondition(window.toolbar != nil)
         let titleHeight = window.frame.height - window.contentLayoutRect.height
         print("Window resizable", window.styleMask.contains(.resizable), "title height", titleHeight)
         precondition(window.styleMask.contains(.resizable))
-        let original = window.frame
-        model.startPreview()
         for (width, height) in [(360, 380), (400, 710), (620, 540), (720, 510), (860, 610), (1120, 680), (360, 380)] {
             var frame = window.frame
             frame.size = NSSize(width: CGFloat(width), height: CGFloat(height) + titleHeight)
@@ -156,12 +168,19 @@ private struct UnconfirmedPreview: HeaterService, SessionStore {
             try? await Task.sleep(nanoseconds: 160_000_000)
             let actual = window.contentLayoutRect.size
             print("Requested", width, height, "received", actual, "page", model.page.rawValue)
+            precondition(actual == CGSize(width: width, height: height))
+            guard let pages = window.toolbar?.visibleItems?.compactMap({ $0 as? NSToolbarItemGroup }).first else {
+                preconditionFailure("Page selector disappeared into toolbar overflow at width \(width)")
+            }
+            precondition(pages.selectedIndex == Page.allCases.firstIndex(of: model.page))
             if width == 400 { model.page = .comfort }
             if width == 720 { model.page = .history }
             if width == 1120 { model.page = .controls }
         }
-        window.setFrame(original, display: true)
         model.leave()
+        try? await Task.sleep(nanoseconds: 180_000_000)
+        precondition(window.toolbar == nil)
+        window.setFrame(original, display: true)
     }
 
     static func run() async {

@@ -9,11 +9,14 @@ struct Panel<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: layout.large ? 17 : 13) {
-            Label(title, systemImage: icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.copper)
+            Label {
+                Text(title).font(.title3.weight(.semibold))
+            } icon: {
+                Image(systemName: icon).foregroundStyle(Color.copper).font(.title3)
+            }.accessibilityAddTraits(.isHeader)
             content()
         }.padding(layout.large ? 25 : layout.tight ? 16 : 19).frame(maxWidth: .infinity, alignment: .topLeading)
-            .background(.white, in: RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.line))
+            .contentPanel()
     }
 }
 
@@ -21,7 +24,7 @@ struct Note: View {
     var text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.system(size: 12.5)).foregroundStyle(Color.dim)
+        Text(text).font(.callout).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true).lineSpacing(2)
     }
 }
@@ -53,23 +56,31 @@ struct Comfort: View {
             }
             VStack(spacing: 14) {
                 Panel(title: "Mac alerts", icon: "bell") {
-                    Toggle("Possible open window", isOn: $model.windowAlert)
+                    Toggle(isOn: $model.windowAlert) {
+                        Text("Possible open window").frame(maxWidth: .infinity, alignment: .leading)
+                    }
                         .onChange(of: model.windowAlert) { _, value in if value { Task { await model.requestAlerts() } } }
                     Note("Watch for a drop of 2°C in five minutes in Heat or Eco. Also use the heater’s own detection when available.")
                     Divider()
-                    Toggle("Low room temperature", isOn: $model.coldAlert)
+                    Toggle(isOn: $model.coldAlert) {
+                        Text("Low room temperature").frame(maxWidth: .infinity, alignment: .leading)
+                    }
                         .onChange(of: model.coldAlert) { _, value in if value { Task { await model.requestAlerts() } } }
                     Note("Warn at 5°C or below. This alert never starts heating.")
                 }
                 Panel(title: "Mac display", icon: "desktopcomputer") {
                     LoginItemToggle().disabled(model.demo)
-                    Toggle("Room temperature in menu bar", isOn: $model.showMenuTemperature)
-                    Toggle("Warm dial glow when powered on", isOn: $model.glow)
+                    Toggle(isOn: $model.showMenuTemperature) {
+                        Text("Room temperature in menu bar").frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    Toggle(isOn: $model.glow) {
+                        Text("Warm dial glow when powered on").frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     Note("Keep DrePilot running and the Mac awake for live readings and alerts.")
                 }
             }
-        }.toggleStyle(.switch).controlSize(.small)
-            .font(.system(size: 14)).sheet(isPresented: $chooseSensor) { FormSheet(layout: layout, width: 460) { SensorSetup(model: model) } }
+        }.toggleStyle(.switch).controlSize(.regular)
+            .font(.body).sheet(isPresented: $chooseSensor) { FormSheet(layout: layout, width: 460) { SensorSetup(model: model) } }
     }
 
     @ViewBuilder private var timer: some View {
@@ -101,10 +112,13 @@ struct Comfort: View {
             }
             Slider(value: Binding(get: { Double(minutes) }, set: { minutes = Int($0.rounded()) }),
                    in: 1...719).accessibilityLabel("Timer minutes")
-            Button(onboard ? "Start heater timer" : "Start Mac timer") {
+            Button {
                 if onboard { model.requestHome(.timer(minutes), for: reading.device.id) }
                 else { model.startMacTimer(minutes) }
-            }.buttonStyle(SolidButton()).disabled(!enabled)
+            } label: {
+                Label(onboard ? "Start heater timer" : "Start Mac timer", systemImage: "timer")
+                    .frame(maxWidth: .infinity)
+            }.primaryAction().disabled(!enabled)
         }
         if model.changingTimer {
             Note(running ? "Waiting for the heater to confirm the countdown. Keep DrePilot open until it’s confirmed." : "Waiting for the heater to confirm cancellation.")
@@ -156,6 +170,6 @@ private struct SensorSetup: View {
                     }
                 }.keyboardShortcut(.defaultAction).disabled(model.sensorBusy || source.isEmpty)
             }
-        }.textFieldStyle(.roundedBorder)
+        }.textFieldStyle(.roundedBorder).controlSize(.large)
     }
 }

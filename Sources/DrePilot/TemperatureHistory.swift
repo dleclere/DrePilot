@@ -7,8 +7,8 @@ private enum Trace: String, CaseIterable {
     var colour: Color {
         switch self {
         case .room: return .copper
-        case .target: return .init(hex: 0x806443)
-        case .external: return .init(hex: 0x287779)
+        case .target: return .blue
+        case .external: return .teal
         }
     }
     func value(_ s: Sample) -> Double? {
@@ -71,13 +71,14 @@ struct TemperatureHistory: View {
     @Environment(\.drePilotLayout) private var layout
     @State private var hours = 24
     @State private var selection: Date?
+    @State private var hoverDate: Date?
     @State private var clearing = false
     var body: some View {
         let end = Date()
         let start = end.addingTimeInterval(-3600 * Double(hours))
         let data = model.samples.filter { $0.date >= start && $0.date <= end }
         let points = vertices(data, demo: model.demo)
-        let focus = selection.flatMap { date in
+        let focus = (hoverDate ?? selection).flatMap { date in
             data.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) }
         } ?? data.last
         let narrow = layout.contentWidth < 550
@@ -88,14 +89,17 @@ struct TemperatureHistory: View {
         let graph = VStack(alignment: .leading, spacing: layout.short ? 9 : 14) {
             HStack(spacing: 8) {
                 Text(narrow ? "History" : "Temperature history")
-                    .font(.system(size: narrow ? 18 : 21, weight: .semibold))
+                    .font(.title2.weight(.semibold))
                 Spacer(minLength: 0)
                 Picker("Time range", selection: $hours) {
                     Text("1 hour").tag(1)
                     Text("24 hours").tag(24)
                     Text("7 days").tag(168)
                 }.labelsHidden().pickerStyle(.segmented)
-                    .frame(maxWidth: narrow ? 223 : 260).onChange(of: hours) { _, _ in selection = nil }
+                .frame(maxWidth: narrow ? 223 : 260).onChange(of: hours) { _, _ in
+                    selection = nil
+                    hoverDate = nil
+                }
             }
             VStack(alignment: .leading, spacing: compactLegend ? 9 : 18) {
                 if compactLegend, let focus {
@@ -110,10 +114,11 @@ struct TemperatureHistory: View {
                         pair {
                             HStack(spacing: 5) {
                                 Circle().fill(trace.colour).frame(width: 8, height: 8)
-                                Text(label).foregroundStyle(Color.dim).font(.system(size: compactLegend ? 12 : 13))
+                                Text(label).foregroundStyle(Color.dim).font(.caption)
                             }
                             Text(focus.flatMap(trace.value).map(degrees) ?? "—").fontWeight(.semibold).monospacedDigit()
                         }.frame(maxWidth: compactLegend ? .infinity : nil, alignment: .leading)
+                            .accessibilityElement(children: .combine)
                     }
                     if !compactLegend, let focus {
                         Spacer(minLength: 0)
@@ -127,10 +132,9 @@ struct TemperatureHistory: View {
                     plot(points, start: start, end: end, selected: focus?.date)
                 }
             }.padding(compactLegend ? 14 : 21).frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.white, in: RoundedRectangle(cornerRadius: 18))
-                .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.line))
+                .contentPanel()
             HStack {
-                Note(narrow ? "Drag to inspect readings." : "Drag across the graph to inspect readings. DrePilot keeps seven days on this Mac while running.")
+                Note(narrow ? "Point or drag to inspect readings." : "Point or drag across the graph to inspect readings. DrePilot keeps seven days on this Mac while running.")
                 Spacer()
                 Button("Clear history…") { clearing = true }.disabled(model.samples.isEmpty).fixedSize()
             }
@@ -167,7 +171,7 @@ struct TemperatureHistory: View {
                         .interpolationMethod(p.trace == .target ? .stepEnd : .linear)
                 }
             }
-            if let selected, selection != nil {
+            if let selected, hoverDate != nil || selection != nil {
                 RuleMark(x: .value("Reading", selected)).foregroundStyle(Color.dim.opacity(0.6))
             }
         }
@@ -175,13 +179,13 @@ struct TemperatureHistory: View {
         .chartYScale(domain: bottom...top)
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: layout.short ? 3 : 5)) { axis in
-                AxisGridLine()
+                AxisGridLine().foregroundStyle(Color.secondary.opacity(0.22))
                 AxisValueLabel { if let n = axis.as(Double.self) { Text(degrees(n)) } }
             }
         }
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: max(3, min(11, Int(layout.contentWidth / 110))))) { axis in
-                AxisGridLine()
+                AxisGridLine().foregroundStyle(Color.secondary.opacity(0.14))
                 AxisValueLabel {
                     if let date = axis.as(Date.self) {
                         Text(hours == 168 ? date.formatted(.dateTime.weekday(.abbreviated).day()) :
@@ -190,6 +194,29 @@ struct TemperatureHistory: View {
                 }
             }
         }
-        .chartXSelection(value: $selection)
+        .chartOverlay { proxy in
+            GeometryReader { geometry in
+                if let anchor = proxy.plotFrame {
+                    let frame = geometry[anchor]
+                    Rectangle().fill(.clear)
+                        .contentShape(Rectangle())
+                        .onContinuousHover { phase in
+                            switch phase {
+                            case .active(let location):
+                                guard frame.contains(location) else { hoverDate = nil; return }
+                                hoverDate = proxy.value(atX: location.x - frame.minX, as: Date.self)
+                            case .ended:
+                                hoverDate = nil
+                            }
+                        }
+                        .gesture(DragGesture(minimumDistance: 0).onChanged { value in
+                            let x = min(max(value.location.x - frame.minX, 0), frame.width)
+                            selection = proxy.value(atX: x, as: Date.self)
+                        })
+                }
+            }
+        }
+        .accessibilityLabel("Temperature history chart")
+        .accessibilityHint("Shows room, target and thermometer readings over the selected time range.")
     }
 }

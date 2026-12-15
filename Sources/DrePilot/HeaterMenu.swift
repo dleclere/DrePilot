@@ -59,14 +59,14 @@ struct HeaterMenu: View {
                 Spacer()
                 if model.demo {
                     Text("Preview").font(.caption.weight(.semibold)).foregroundStyle(Color.copper)
-                        .padding(.horizontal, 8).padding(.vertical, 4).background(Color(hex: 0xffe6d5), in: Capsule())
+                        .padding(.horizontal, 8).padding(.vertical, 4).background(Color.copper.opacity(0.13), in: Capsule())
                 }
                 if model.selected != nil {
                     Button {
                         Task { await model.refresh() }
                     } label: {
                         Image(systemName: "arrow.clockwise").frame(width: 24, height: 24)
-                    }.buttonStyle(.plain).disabled(model.inUse)
+                    }.buttonStyle(.borderless).disabled(model.inUse)
                         .help("Refresh heater").accessibilityLabel("Refresh heater")
                 }
             }
@@ -86,15 +86,13 @@ struct HeaterMenu: View {
             }
             Divider()
             HStack {
-                Button("Open DrePilot", action: openMain).buttonStyle(.plain)
-                    .fontWeight(.semibold).foregroundStyle(Color.copper)
+                Button("Open DrePilot", action: openMain).buttonStyle(.borderless)
+                    .fontWeight(.semibold)
                 Spacer()
-                Button("Quit DrePilot") { NSApp.terminate(nil) }.buttonStyle(.plain).foregroundStyle(Color.dim)
+                Button("Quit DrePilot") { NSApp.terminate(nil) }.buttonStyle(.borderless).foregroundStyle(.secondary)
             }
         }
         .padding(18).frame(width: 310).fixedSize(horizontal: false, vertical: true)
-        .background(Color.paper).foregroundStyle(Color.ink).tint(.copper)
-        .environment(\.colorScheme, .light)
         .onAppear { Task { await model.tick() } }
         .onDisappear { confirmID = nil }
         .onChange(of: model.selected?.id) { _, _ in confirmID = nil }
@@ -111,12 +109,12 @@ struct HeaterMenu: View {
                 if r.locked || model.changingLock {
                     Image(systemName: "lock.fill").accessibilityLabel("Child lock")
                 }
-                Text(model.menuStatus).font(.callout.weight(.medium)).foregroundStyle(Color.ember)
+                Text(model.menuStatus).font(.callout.weight(.medium)).foregroundStyle(Color.copper)
                     .lineLimit(1).layoutPriority(1)
             }
             HStack(spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Room").foregroundStyle(.white.opacity(0.76)).font(.callout)
+                    Text("Room").foregroundStyle(.secondary).font(.callout)
                     Text(room ?? "—").font(.system(size: 28, weight: .medium, design: .rounded))
                         .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                 }
@@ -128,26 +126,25 @@ struct HeaterMenu: View {
                     } label: {
                         Label(on ? "Turn off" : "Turn on…", systemImage: "power")
                             .font(.system(size: 13, weight: .medium))
-                            .padding(.horizontal, 12).frame(height: 34)
-                            .background(.white.opacity(0.14), in: Capsule()).contentShape(Capsule())
-                    }.buttonStyle(.plain).disabled(!model.available(.power(!on)))
+                            .padding(.horizontal, 3)
+                    }.secondaryAction().controlSize(.large).disabled(!model.available(.power(!on)))
                 }
             }
             if r.canSetTarget, !model.failedRead, r.online, let target = r.preciseTarget {
-                Divider().overlay(.white.opacity(0.2))
+                Divider()
                 HStack {
                     TargetStep(model: model, reading: r, delta: -1, diameter: 36)
                     Spacer()
                     VStack(spacing: 2) {
-                        Text("Eco target").font(.callout).foregroundStyle(.white.opacity(0.76))
+                        Text("Eco target").font(.callout).foregroundStyle(.secondary)
                         Text(degrees(target)).monospacedDigit().font(.system(size: 24, weight: .medium, design: .rounded))
                     }
                     Spacer()
                     TargetStep(model: model, reading: r, delta: 1, diameter: 36)
                 }
             }
-        }.padding(15).foregroundStyle(.white)
-            .background(Color.ink, in: RoundedRectangle(cornerRadius: 16))
+        }.padding(15)
+            .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 16))
         if let id = confirmID, id == r.device.id, model.available(.power(true)) {
             Note(model.powerOnMessage)
             HStack {

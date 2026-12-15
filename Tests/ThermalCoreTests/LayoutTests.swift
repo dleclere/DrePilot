@@ -8,19 +8,20 @@ final class LayoutTests: XCTestCase {
         XCTAssertTrue(compact.stacked)
         XCTAssertTrue(compact.tight)
         XCTAssertTrue(compact.short)
-        XCTAssertTrue(compact.splitHeader(preview: false, multiple: false))
         XCTAssertGreaterThanOrEqual(compact.contentWidth, 320)
         XCTAssertLessThan(compact.sheetWidth(460), compact.window.width)
     }
 
-    func testDefaultKeepsTwoColumnsAndFitsHeader() {
+    func testDefaultKeepsTwoColumnsAndFitsSheets() {
         let standard = DrePilotLayout(window: DrePilotLayout.initial)
         XCTAssertFalse(standard.stacked)
-        XCTAssertFalse(standard.splitHeader(preview: true, multiple: false))
-        XCTAssertFalse(standard.splitHeader(preview: false, multiple: false))
         XCTAssertEqual(standard.sheetWidth(450), 450)
-        let middle = DrePilotLayout(window: CGSize(width: 745, height: 580))
-        XCTAssertTrue(middle.splitHeader(preview: false, multiple: true))
+    }
+
+    func testWindowShortcutsFollowDisplayedPageOrder() {
+        XCTAssertEqual((1...4).compactMap(Page.numbered), [.controls, .history, .comfort, .device])
+        XCTAssertNil(Page.numbered(0))
+        XCTAssertNil(Page.numbered(5))
     }
 
     func testContinuousResizeLeavesRoomForControls() {

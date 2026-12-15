@@ -39,7 +39,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: local.hearth.dreo
         MARKETING_VERSION: 1.7.2
-        CURRENT_PROJECT_VERSION: '12'
+        CURRENT_PROJECT_VERSION: '13'
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Generated/Info.plist
         CODE_SIGN_ENTITLEMENTS: DrePilot.entitlements

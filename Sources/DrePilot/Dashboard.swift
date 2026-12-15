@@ -5,45 +5,11 @@ struct Dashboard: View {
     @ObservedObject var model: Controller
     @State private var confirmID: String?
     @State private var lockChange: Bool?
-    @State private var confirmLeave = false
     @Environment(\.drePilotLayout) private var layout
-    private var split: Bool {
-        model.reading != nil && layout.splitHeader(preview: model.demo, multiple: model.devices.count > 1)
-    }
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(spacing: layout.short ? 9 : 14) {
-            HStack(spacing: layout.tight ? 7 : 12) {
-                Mark()
-                if model.demo {
-                    Text("Preview").font(.system(size: 12, weight: .medium)).foregroundStyle(Color.copper)
-                        .padding(.horizontal, 9).padding(.vertical, 5).background(Color(hex: 0xffe6d5), in: Capsule())
-                }
-                Spacer(minLength: 0)
-                if !split && model.reading != nil {
-                    navigation
-                    Spacer(minLength: 0)
-                }
-                if model.devices.count > 1 {
-                    Menu {
-                        ForEach(Array(model.devices.enumerated()), id: \.element.id) { index, device in
-                            Button("\(index+1). \(device.name) · \(device.model)") { Task { await model.choose(device) } }
-                        }
-                    } label: {
-                        if layout.tight { Image(systemName: "heater.vertical") }
-                        else { Text(model.selected?.name ?? "Choose heater").lineLimit(1) }
-                    }.frame(maxWidth: layout.tight ? 48 : 125).disabled(model.inUse)
-                        .accessibilityLabel("Choose heater")
-                }
-                Button { Task { await model.refresh() } } label: {
-                    Image(systemName: "arrow.clockwise").frame(width: 24, height: 24)
-                }.buttonStyle(.plain).disabled(model.inUse || model.selected == nil)
-                    .help("Refresh heater").accessibilityLabel("Refresh heater").keyboardShortcut("r")
-                Button(model.demo ? "Exit preview" : "Sign out") {
-                    if model.localEnd != nil { confirmLeave = true } else { model.leave() }
-                }.disabled(model.busy || model.syncing).buttonStyle(.bordered).fixedSize()
-            }
-            if split { navigation }
             if let reading = model.reading {
                 Group {
                     switch model.page {
@@ -80,10 +46,6 @@ struct Dashboard: View {
                 Button(value ? "Lock" : "Unlock") { model.request(.toggle("childlock_switch", value), for: id) }
             }
         } message: { _ in Text("This changes the child lock on the heater. It won’t change its power or temperature.") }
-        .alert("Cancel the Mac timer and sign out?", isPresented: $confirmLeave) {
-            Button("Keep timer", role: .cancel) {}
-            Button("Cancel timer and sign out", role: .destructive) { model.leave() }
-        } message: { Text("The heater will keep its current settings.") }
         .alert("Turn on \(model.selected?.name ?? "this heater")?", isPresented: Binding(
             get: { confirmID != nil }, set: { if !$0 { confirmID = nil } }), presenting: confirmID) { id in
                 Button("Cancel", role: .cancel) {}
@@ -91,15 +53,6 @@ struct Dashboard: View {
             } message: { _ in
                 Text(model.powerOnMessage)
             }
-    }
-
-    private var navigation: some View {
-        Picker("Page", selection: $model.page) {
-            ForEach(Page.allCases, id: \.self) { page in
-                Text(page.rawValue).tag(page)
-            }
-        }.pickerStyle(.segmented).labelsHidden().controlSize(layout.tight ? .regular : .large)
-            .frame(maxWidth: split ? 470 : 390)
     }
 
     private func controllerPage(_ reading: Reading) -> some View {
@@ -131,8 +84,8 @@ struct Dashboard: View {
             else { confirmID = reading.device.id }
         } label: {
             Label(on ? "Turn off" : "Turn on", systemImage: "power")
-                .frame(width: compact ? 94 : 112)
-        }.buttonStyle(SolidButton(color: compact ? .copper : on ? .ink : .copper)).fixedSize()
+                .frame(width: compact ? 83 : 96)
+        }.secondaryAction().controlSize(.large).fixedSize()
             .disabled(!model.available(.power(!on)))
     }
 
@@ -146,14 +99,14 @@ struct Dashboard: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(reading.device.name).font(.system(size: 16, weight: .semibold)).lineLimit(1)
                     HStack(spacing: 5) {
-                        Circle().fill(reading.on == true && reading.online && !model.failedRead ? Color.ember : .white.opacity(0.4))
+                        Circle().fill(reading.on == true && reading.online && !model.failedRead ? Color.copper : .secondary)
                             .frame(width: 6, height: 6)
                         Text(powerStatus(reading))
                         if reading.locked || model.changingLock {
-                            Image(systemName: "lock.fill").foregroundStyle(Color.ember)
+                            Image(systemName: "lock.fill").foregroundStyle(Color.copper)
                                 .accessibilityLabel("Child lock")
                         }
-                    }.font(.system(size: 12)).foregroundStyle(.white.opacity(0.8))
+                    }.font(.system(size: 12)).foregroundStyle(.secondary)
                 }
                 Spacer()
                 powerButton(reading, compact: true)
@@ -162,7 +115,7 @@ struct Dashboard: View {
                 if showTarget { TargetStep(model: model, reading: reading, delta: -1) }
                 VStack(spacing: 1) {
                     Text(showTarget ? "Eco target" : "Room temperature")
-                        .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.75))
+                        .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
                     Text(value).font(.system(size: short ? 38 : 46, weight: .medium, design: .rounded))
                         .lineLimit(1).monospacedDigit().minimumScaleFactor(0.7).contentTransition(.numericText())
                 }.frame(maxWidth: .infinity)
@@ -176,19 +129,22 @@ struct Dashboard: View {
                 if let end = model.localEnd ?? model.home?.offDate, end > Date() {
                     Button { model.page = .comfort } label: {
                         Label(end.formatted(date: .omitted, time: .shortened), systemImage: "timer")
-                    }.buttonStyle(.plain).foregroundStyle(Color.ember)
+                    }.buttonStyle(.plain).foregroundStyle(Color.copper)
                 } else if showTarget, reading.fahrenheit, let n = reading.nativeTarget {
                     Text("\(n)°F")
                 } else { Text(reading.device.model) }
-            }.foregroundStyle(.white.opacity(0.85)).font(.system(size: 13, weight: .medium))
-        }.foregroundStyle(.white).padding(.horizontal, layout.tight ? 16 : 22)
+            }.foregroundStyle(.secondary).font(.system(size: 13, weight: .medium))
+        }.padding(.horizontal, layout.tight ? 16 : 22)
             .padding(.vertical, short ? 12 : 18).background(dialBackground(reading), in: RoundedRectangle(cornerRadius: 21))
+            .contentPanel(radius: 21)
     }
 
     private func dialBackground(_ reading: Reading) -> RadialGradient {
         let glow = model.glow && reading.on == true && reading.online && !model.failedRead
-        return RadialGradient(colors: [Color(hex: glow ? 0x994620 : 0x443932), Color(hex: 0x252624)],
-                              center: .topLeading, startRadius: 0, endRadius: 450)
+        let strength: Double = glow ? 0.36 : 0.085
+        let warmth = scheme == .dark ? Color(hex: 0xff792e) : Color(hex: 0xff9138)
+        return RadialGradient(colors: [warmth.opacity(strength), warmth.opacity(strength * 0.3), .clear],
+                              center: .topLeading, startRadius: 0, endRadius: 500)
     }
 
     private func powerStatus(_ reading: Reading) -> String {
@@ -196,6 +152,7 @@ struct Dashboard: View {
         if model.failedRead { return "Stale" }
         if model.changingPower { return reading.on == true ? "Turning on…" : "Turning off…" }
         guard let on = reading.on else { return "Unknown" }
+        if on && model.menuHeating(at: Date()) { return "Heating" }
         return on ? "On" : "Off"
     }
 
@@ -212,47 +169,50 @@ struct Dashboard: View {
         let position = ((reading.preciseTarget ?? reading.room ?? 0) - Double(limits.lowerBound)) / Double(limits.count - 1)
         return VStack(spacing: 0) {
             HStack {
-                Image(systemName: "heater.vertical.fill").foregroundStyle(Color.ember)
+                Image(systemName: "heater.vertical.fill").foregroundStyle(Color.copper)
                 Text(reading.device.name).font(.system(size: 16, weight: .medium)).lineLimit(1)
                 Spacer()
-                Circle().fill(active ? Color.ember : Color.white.opacity(0.42)).frame(width: 7, height: 7)
+                Circle().fill(active ? Color.copper : .secondary).frame(width: 7, height: 7)
                 Text(powerStatus(reading))
                     .font(.system(size: 13, weight: .medium)).fixedSize()
-            }.foregroundStyle(.white)
+            }
             if reading.locked || model.changingLock {
                 Label(model.changingLock ? (reading.locked ? "Locking…" : "Unlocking…") : "Child lock on",
-                      systemImage: reading.locked ? "lock.fill" : "lock.open").foregroundStyle(Color.ember).font(.caption).padding(.top, 8)
+                      systemImage: reading.locked ? "lock.fill" : "lock.open").foregroundStyle(Color.copper).font(.caption).padding(.top, 8)
             }
             Spacer(minLength: 4)
             ZStack(alignment: .bottom) {
                 Dial(value: number, caption: label, fraction: position, bright: active && showTarget, diameter: diameter)
                 if showTarget {
-                    HStack(spacing: diameter < 210 ? 12 : 24) {
-                        TargetStep(model: model, reading: reading, delta: -1)
-                        TargetStep(model: model, reading: reading, delta: 1)
+                    TemperatureButtons {
+                        HStack(spacing: diameter < 210 ? 14 : 22) {
+                            TargetStep(model: model, reading: reading, delta: -1)
+                            TargetStep(model: model, reading: reading, delta: 1)
+                        }
                     }.padding(.bottom, 2)
                 } else {
-                    Text(isOn ? reading.modeName : model.changingPower ? "Awaiting power off" : "Standby").font(.headline).foregroundStyle(.white.opacity(0.85)).padding(.bottom, 24)
+                    Text(isOn ? reading.modeName : model.changingPower ? "Awaiting power off" : "Standby").font(.headline).foregroundStyle(.secondary).padding(.bottom, 24)
                 }
             }
             if showTarget, let n = reading.nativeTarget, reading.fahrenheit {
-                Text("\(n)°F  ·  \(fine ? "1°F steps" : "Whole °C steps")").foregroundStyle(.white.opacity(0.78)).padding(.top, 6)
+                Text("\(n)°F  ·  \(fine ? "1°F steps" : "Whole °C steps")").foregroundStyle(.secondary).padding(.top, 6)
             }
             Spacer(minLength: 4)
-            Divider().overlay(.white.opacity(0.2)).padding(.bottom, 14)
+            Divider().padding(.bottom, 14)
             HStack(spacing: 7) {
                 Image(systemName: showTarget ? "thermometer.medium" : "wave.3.right")
                 Text(showTarget ? "Room" : "Model")
                 Spacer()
                 Text(showTarget ? room : reading.device.model).fontWeight(.semibold)
-            }.font(.system(size: 14)).foregroundStyle(.white.opacity(0.9))
+            }.font(.body).foregroundStyle(.primary)
             if let end = model.localEnd ?? model.home?.offDate, end > Date() {
                 Button { model.page = .comfort } label: {
                     Label((model.changingTimer ? "Setting timer for " : "Off at ") + end.formatted(date: .omitted, time: .shortened), systemImage: "timer")
-                }.buttonStyle(.plain).foregroundStyle(Color.ember).padding(.top, 8)
+                }.buttonStyle(.plain).foregroundStyle(Color.copper).padding(.top, 8)
             }
         }.padding(layout.short ? 16 : 22).frame(maxWidth: .infinity, minHeight: min(720, height)).fixedSize(horizontal: false, vertical: true)
             .background(dialBackground(reading), in: RoundedRectangle(cornerRadius: 24))
+            .contentPanel(radius: 24)
     }
 
     private var stepPicker: some View {
@@ -281,7 +241,7 @@ struct Dashboard: View {
             }
             VStack(alignment: .leading, spacing: layout.short ? 7 : 10) {
                 HStack {
-                    Text("Mode").font(.system(size: 15, weight: .semibold))
+                    Text("Mode").font(.headline)
                     Spacer()
                     if inlineStep && chooseStep { stepPicker }
                 }
@@ -298,12 +258,8 @@ struct Dashboard: View {
                                         .font(.system(size: 18, weight: .medium))
                                     Text(mode.name).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                                 }.frame(maxWidth: .infinity, minHeight: layout.short ? 56 : layout.large ? 89 : 68)
-                                    .foregroundStyle(selected ? Color.copper : Color.ink)
-                                    .background(selected ? Color(hex: 0xffe9da) : .white, in: RoundedRectangle(cornerRadius: 13))
-                                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(selected ? Color.copper : .line, lineWidth: 1))
                                     .contentShape(Rectangle())
-                            }.buttonStyle(.plain).disabled(!enabled && !selected)
-                                .opacity(selected || enabled || model.inUse ? 1 : 0.85)
+                            }.buttonStyle(ModeStyle(selected: selected)).disabled(!enabled && !selected)
                                 .accessibilityAddTraits(selected ? .isSelected : [])
                         }
                     }
@@ -333,18 +289,17 @@ struct Dashboard: View {
                 }
             }
             if !r.extras.isEmpty {
-                Divider()
-                VStack(spacing: layout.large ? 20 : layout.short ? 8 : 12) {
+                VStack(spacing: layout.large ? 20 : layout.short ? 8 : 14) {
                     ForEach(r.extras) { option in
                         Toggle(isOn: Binding(get: { option.value }, set: { value in
                             if option.id == "childlock_switch" { lockChange = value }
                             else { model.request(.toggle(option.id, value), for: r.device.id) }
                         })) {
                             Label(option.name, systemImage: option.icon).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                        }.toggleStyle(.switch).controlSize(.small).font(.system(size: 14))
+                        }.toggleStyle(.switch).controlSize(.regular).font(.body)
                             .disabled(!model.available(.toggle(option.id, !option.value)))
                     }
-                }.padding(.horizontal, 2)
+                }.padding(.horizontal, 15).padding(.vertical, layout.short ? 10 : 15).contentPanel()
             }
         }.padding(.vertical, layout.stacked || layout.short ? 2 : 8).frame(maxWidth: .infinity, alignment: .top)
     }
@@ -389,10 +344,51 @@ struct Dashboard: View {
                 Text(model.syncing ? "Syncing…" : "Reading…")
                     .foregroundStyle(model.syncing ? Color.copper : Color.dim)
                     .help(model.syncing ? "Showing your choices while Dreo confirms them." : "Updating from Dreo.")
+            } else if model.devices.count > 1 {
+                Menu("Heaters") {
+                    ForEach(model.devices, id: \.id) { device in
+                        Button {
+                            Task { await model.choose(device) }
+                        } label: {
+                            if model.selected?.id == device.id {
+                                Label("\(device.name) · \(device.model)", systemImage: "checkmark")
+                            } else {
+                                Text("\(device.name) · \(device.model)")
+                            }
+                        }
+                    }
+                    Divider()
+                    Button("Find heaters") { Task { await model.discover() } }
+                }.fixedSize().help("Choose a heater or look for newly paired devices")
             } else if !model.demo && model.selected != nil {
                 Button("Find heaters") { Task { await model.discover() } }.buttonStyle(.link).fixedSize()
             }
         }.font(.system(size: 12.5)).foregroundStyle(Color.dim)
+    }
+}
+
+private struct ModeStyle: ButtonStyle {
+    let selected: Bool
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiate
+    @State private var hovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
+        let highlight = configuration.isPressed ? 0.18 : hovered && enabled ? 0.09 : 0.0
+        configuration.label
+            .foregroundStyle(selected ? Color.copper : Color.primary)
+            .background(selected ? Color.copper.opacity(0.12) : Color.clear, in: shape)
+            .background(Color.primary.opacity(highlight), in: shape)
+            .background(Color.panel, in: shape)
+            .overlay(shape.strokeBorder(selected ? Color.copper : Color.line, lineWidth: selected ? 1.5 : 0.75))
+            .overlay(alignment: .topTrailing) {
+                if selected && differentiate {
+                    Image(systemName: "checkmark.circle.fill").font(.caption).padding(4)
+                }
+            }
+            .opacity(enabled ? 1 : 0.53)
+            .onHover { hovered = $0 }
     }
 }
 
@@ -409,9 +405,11 @@ struct TargetStep: View {
         let description = (delta > 0 ? "Raise target by " : "Lower target by ") + (fine ? "1°F" : "1°C")
         Button { model.adjust(by: delta, for: reading.device.id) } label: {
             Image(systemName: delta > 0 ? "plus" : "minus").font(.system(size: diameter < 44 ? 16 : 18, weight: .medium))
-                .frame(width: diameter, height: diameter).foregroundStyle(.white)
-                .background(.white.opacity(0.14), in: Circle()).contentShape(Circle())
-        }.buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.38)
+                .frame(width: diameter - 16, height: diameter - 16)
+        }.secondaryAction().buttonBorderShape(.circle)
+            .controlSize(diameter < 44 ? .regular : .large)
+            .frame(width: diameter, height: diameter)
+            .disabled(!enabled)
             .accessibilityLabel(description).help(description)
     }
 }

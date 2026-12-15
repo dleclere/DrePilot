@@ -20,7 +20,6 @@ import Combine
         button?.target = self
         button?.action = #selector(togglePanel)
         popover.behavior = .transient
-        popover.animates = false
         changes = model.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in
             self?.update()
         }
@@ -39,6 +38,9 @@ import Combine
         }
         let host = NSHostingController(rootView: menu)
         host.sizingOptions = [.preferredContentSize]
+        // Leave the system appearance dynamic unless the app has an explicit override.
+        popover.appearance = NSApp.appearance
+        popover.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         popover.contentViewController = host
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         host.view.window?.makeKey()

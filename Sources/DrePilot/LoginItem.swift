@@ -30,13 +30,15 @@ struct LoginItemToggle: View {
     @State private var failed = false
 
     var body: some View {
-        Toggle("Open DrePilot at login", isOn: Binding(get: { status == .enabled }, set: { enabled in
+        Toggle(isOn: Binding(get: { status == .enabled }, set: { enabled in
             do {
                 try LoginItem.setEnabled(enabled)
                 failed = false
             } catch { failed = true }
             status = SMAppService.mainApp.status
-        }))
+        })) {
+            Text("Open DrePilot at login").frame(maxWidth: .infinity, alignment: .leading)
+        }
         .disabled(status == .requiresApproval)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             status = SMAppService.mainApp.status

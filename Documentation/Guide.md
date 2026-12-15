@@ -6,11 +6,19 @@ DrePilot is an independent Mac app for controlling a Dreo heater through Dreo’
 
 1. Pair your heater with Dreo Home on your phone.
 2. Open DrePilot and sign in with the same Dreo email and password. For a UK or EU account, choose **Europe (UK / EU)**. **Automatic** starts with the US service.
-3. Select your heater from the device list if you have more than one. Use **Find heaters** if it is missing.
+3. If you have more than one heater, choose **Heaters** beside the connection status and select a device. Use **Find heaters** if yours is missing.
 
 **Try offline preview** lets you explore with simulated readings and controls. It cannot operate a heater.
 
 To restore your session on the next launch, select **Keep me signed in using Keychain**. You can also enable **Timer & alerts → Mac display → Open DrePilot at login**. Live readings and alerts require DrePilot to be running and the Mac to be awake and online.
+
+## Get around the Mac app
+
+DrePilot follows your Mac’s Light, Dark or Auto appearance. On macOS 26 and later, the toolbar and action buttons use Liquid Glass. Earlier supported versions use standard Mac controls.
+
+Choose a page in the toolbar, or use the page menu when the window is narrow. Press **⌘1** for Controls, **⌘2** for History, **⌘3** for Timer & alerts or **⌘4** for Device. **⌘R** refreshes the heater. **⌘W** closes the window and leaves DrePilot running in the menu bar.
+
+The button next to Refresh exits the offline preview. When connected, it asks you to confirm before signing out.
 
 ## Control your heater
 
@@ -46,7 +54,7 @@ Optional **Mac alerts** can warn about a possible open window after a drop of at
 
 ## History and an optional thermometer
 
-**History** shows local room readings over 1 hour, 24 hours or 7 days. Gaps indicate unavailable readings. **Clear history…** removes the selected heater’s saved readings. New readings continue to accumulate.
+**History** shows local room readings over 1 hour, 24 hours or 7 days. Move the pointer over the graph to inspect a reading, or click and drag to keep a reading selected when the pointer leaves. Gaps indicate unavailable readings. **Clear history…** removes the selected heater’s saved readings. New readings continue to accumulate.
 
 To compare a second sensor, choose **Timer & alerts → Add a thermometer…**. Use a local file, a trusted HTTPS temperature feed or an HTTP endpoint on this Mac. A Home Assistant entity state URL can use an optional bearer token. A file can contain a number in °C or JSON such as the following.
 

@@ -1,84 +1,95 @@
 import SwiftUI
 import ThermalCore
 
-struct SolidButton: ButtonStyle {
-    var color: Color = .copper
-    @Environment(\.isEnabled) private var enabled
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 40)
-            .background(color.opacity(configuration.isPressed ? 0.75 : 1), in: RoundedRectangle(cornerRadius: 12))
-            .opacity(enabled ? 1 : 0.52).contentShape(Rectangle())
-    }
-}
-
 struct SignIn: View {
     @ObservedObject var model: Controller
+    @Environment(\.colorScheme) private var colorScheme
     @State private var email = ""
     @State private var password = ""
     @State private var remember = false
     @State private var route: LoginRoute = TimeZone.current.identifier.hasPrefix("Europe/") ? .europe : .automatic
     @FocusState private var focus: Field?
-    enum Field { case email, password }
+    private enum Field { case email, password }
+
     var body: some View {
         GeometryReader { geometry in
             let wide = geometry.size.width >= 760
-            let compactHeight = geometry.size.height < 500
             Group {
                 if wide {
                     HStack(spacing: 0) {
-                        artwork(height: geometry.size.height)
+                        artwork
                             .frame(width: min(geometry.size.width * 0.42, geometry.size.width - 410))
                         ScrollView {
                             form
-                                .frame(maxWidth: 430)
-                                .frame(maxWidth: .infinity, minHeight: max(0, geometry.size.height - 48), alignment: .center)
+                                .frame(maxWidth: 420)
+                                .frame(maxWidth: .infinity, minHeight: max(0, geometry.size.height - 48))
                                 .padding(.horizontal, 28)
                                 .padding(.vertical, 24)
-                        }.scrollBounceBehavior(.basedOnSize)
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
                     }
                 } else {
                     ScrollView {
                         VStack(spacing: 0) {
-                            compactBranding(height: compactHeight ? 88 : 138)
+                            compactBranding(height: geometry.size.height < 500 ? 86 : 132)
                             form
-                                .frame(maxWidth: 440)
+                                .frame(maxWidth: 420)
                                 .padding(.horizontal, 24)
-                                .padding(.top, compactHeight ? 20 : 28)
+                                .padding(.top, 24)
                                 .padding(.bottom, 24)
                         }
                         .frame(maxWidth: .infinity)
                     }
+                    .scrollBounceBehavior(.basedOnSize)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
-    private func artwork(height: CGFloat) -> some View {
-        ZStack {
-            RadialGradient(colors: [.init(hex: 0xffc18e), .init(hex: 0xffe9cf), .init(hex: 0xf4e6d9)],
-                           center: .center, startRadius: 0, endRadius: 275)
-            HeaterArt().scaleEffect(min(1.45, max(0.68, (height - 144) / 350)))
-            VStack(alignment: .leading) {
-                Mark()
-                Spacer()
-                Text("Dreo Atom 316S").font(.system(size: 19, weight: .semibold))
-                Text("DR-HSH006S").font(.system(size: 12, weight: .medium, design: .monospaced)).foregroundStyle(Color.dim)
-            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).padding(30)
+    private var warmth: some View {
+        RadialGradient(
+            colors: colorScheme == .dark
+                ? [Color(hex: 0x67402b), Color(hex: 0x38281f), Color(hex: 0x241e1a)]
+                : [Color(hex: 0xffc18e), Color(hex: 0xffe9cf), Color(hex: 0xf4e6d9)],
+            center: .center, startRadius: 0, endRadius: 310
+        )
+    }
+
+    private var artwork: some View {
+        GeometryReader { panel in
+            let scale = max(0.35, min(1.45, min((panel.size.width - 24) / 275, (panel.size.height - 150) / 290)))
+            ZStack {
+                warmth
+                HeaterArt()
+                    .scaleEffect(scale)
+                    .frame(width: panel.size.width, height: panel.size.height)
+                VStack(alignment: .leading, spacing: 3) {
+                    Mark()
+                    Spacer(minLength: 0)
+                    Text("Dreo Atom 316S")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(Color.ink)
+                    Text("DR-HSH006S")
+                        .font(.caption.monospaced())
+                        .foregroundStyle(Color.dim)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .padding(24)
+            }
+            .clipped()
         }
-        .clipped()
     }
 
     private func compactBranding(height: CGFloat) -> some View {
         ZStack {
-            RadialGradient(colors: [.init(hex: 0xffc18e), .init(hex: 0xffe9cf), .init(hex: 0xf4e6d9)],
-                           center: .center, startRadius: 0, endRadius: 200)
-            HStack(spacing: 14) {
+            warmth
+            HStack(spacing: 12) {
                 Mark()
                 Spacer(minLength: 0)
-                HeaterArt().scaleEffect(height < 100 ? 0.31 : 0.43)
-                    .frame(width: height < 100 ? 90 : 125, height: height)
+                HeaterArt()
+                    .scaleEffect(height < 100 ? 0.26 : 0.39)
+                    .frame(width: height < 100 ? 80 : 115, height: height)
                     .clipped()
             }
             .padding(.horizontal, 22)
@@ -89,58 +100,106 @@ struct SignIn: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 0) {
-                Text("Connect your heater").font(.system(size: 28, weight: .semibold)).tracking(-0.6).lineLimit(1).minimumScaleFactor(0.83)
-                Text("Use the Dreo Home account linked to your heater. Signing in only reads its current settings.")
-                    .font(.system(size: 14)).lineSpacing(3).foregroundStyle(Color.dim).padding(.top, 9).fixedSize(horizontal: false, vertical: true)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Email").fontWeight(.medium)
-                    TextField("you@example.com", text: $email).textContentType(.username)
-                        .focused($focus, equals: .email).onSubmit { focus = .password }
-                        .modifier(FieldStyle(active: focus == .email))
-                    Text("Password").fontWeight(.medium).padding(.top, 6)
-                    SecureField("Dreo password", text: $password).textContentType(.password)
-                        .focused($focus, equals: .password).onSubmit { submit() }
-                        .modifier(FieldStyle(active: focus == .password))
-                    HStack {
-                        Text("Sign-in region").fontWeight(.medium)
-                        Spacer()
-                        Picker("Sign-in region", selection: $route) {
-                            ForEach(LoginRoute.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                        }.labelsHidden().frame(width: 166)
-                    }.padding(.top, 4)
-                    Toggle("Keep me signed in using Keychain", isOn: $remember)
-                        .toggleStyle(.checkbox).padding(.top, 6).help("Saves the session token on this Mac. DrePilot never saves your password.")
-                }.padding(.top, 17).disabled(model.busy)
-                if model.restoring {
-                    Label("Waiting for access to the saved session in Keychain…", systemImage: "key")
-                        .font(.system(size: 12.5)).foregroundStyle(Color.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
-                } else if let issue = model.notice ?? model.warning {
-                    Text(issue).font(.system(size: 12.5)).foregroundStyle(Color.copper).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
+            Text("Connect your heater")
+                .font(.title.weight(.semibold))
+                .foregroundStyle(Color.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Use the Dreo Home account linked to your heater. Signing in only reads its current settings.")
+                .font(.callout)
+                .foregroundStyle(Color.dim)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Email").font(.callout.weight(.medium))
+                TextField("you@example.com", text: $email)
+                    .textFieldStyle(.roundedBorder)
+                    .textContentType(.username)
+                    .focused($focus, equals: .email)
+                    .onSubmit { focus = .password }
+                    .accessibilityLabel("Email")
+                Text("Password")
+                    .font(.callout.weight(.medium))
+                    .padding(.top, 5)
+                SecureField("Dreo password", text: $password)
+                    .textFieldStyle(.roundedBorder)
+                    .textContentType(.password)
+                    .focused($focus, equals: .password)
+                    .onSubmit { submit() }
+                    .accessibilityLabel("Password")
+                HStack {
+                    Text("Sign-in region").font(.callout.weight(.medium))
+                    Spacer(minLength: 8)
+                    Picker("Sign-in region", selection: $route) {
+                        ForEach(LoginRoute.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
                 }
-                Button(model.busy ? "Connecting…" : "Sign in to Dreo") { submit() }
-                    .buttonStyle(SolidButton()).disabled(!ready).padding(.top, 16)
-                Button { password = ""; model.startPreview() } label: {
-                    Text("Try offline preview").fontWeight(.medium).foregroundStyle(Color.copper)
-                        .frame(maxWidth: .infinity, minHeight: 36).contentShape(Rectangle())
-                }.buttonStyle(.plain).disabled(model.busy).padding(.top, 5)
-                Text("Independent Mac app  ·  Requires Dreo cloud")
-                    .font(.system(size: 11.5)).foregroundStyle(Color.dim).frame(maxWidth: .infinity).padding(.top, 7)
+                .padding(.top, 5)
+                Toggle("Keep me signed in using Keychain", isOn: $remember)
+                    .toggleStyle(.checkbox)
+                    .font(.callout)
+                    .help("Saves the session token on this Mac. DrePilot never saves your password.")
+                    .padding(.top, 4)
             }
+            .padding(.top, 18)
+            .disabled(model.busy || model.restoring)
+
+            if model.restoring {
+                Label("Waiting for access to the saved session in Keychain…", systemImage: "key")
+                    .font(.callout)
+                    .foregroundStyle(Color.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 12)
+            } else if let issue = model.notice ?? model.warning {
+                Text(issue)
+                    .font(.callout)
+                    .foregroundStyle(Color.copper)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 12)
+            }
+
+            Button { submit() } label: {
+                Text(model.busy ? "Connecting…" : "Sign in to Dreo")
+                    .frame(maxWidth: .infinity)
+            }
+            .primaryAction()
+            .keyboardShortcut(.defaultAction)
+            .disabled(!ready)
+            .padding(.top, 18)
+
+            Button {
+                password = ""
+                model.startPreview()
+            } label: {
+                Text("Try offline preview")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderless)
+            .disabled(model.busy || model.restoring)
+            .padding(.top, 8)
+
+            Text("Independent Mac app  ·  Requires Dreo cloud")
+                .font(.caption)
+                .foregroundStyle(Color.dim)
+                .frame(maxWidth: .infinity)
+                .multilineTextAlignment(.center)
+                .padding(.top, 10)
+        }
     }
-    var ready: Bool { email.contains("@") && !password.isEmpty && !model.busy && !model.restoring }
+
+    private var ready: Bool {
+        email.contains("@") && !password.isEmpty && !model.busy && !model.restoring
+    }
+
     private func submit() {
         guard ready else { return }
         let entered = password
+        let address = email
+        let saveSession = remember
+        let selectedRoute = route
         password = ""
-        Task { await model.login(email: email, password: entered, remember: remember, route: route) }
-    }
-}
-
-private struct FieldStyle: ViewModifier {
-    var active: Bool
-    func body(content: Content) -> some View {
-        content.textFieldStyle(.plain).font(.system(size: 14)).padding(.horizontal, 12).frame(height: 39)
-            .background(.white, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(active ? Color.copper : .line, lineWidth: active ? 1.5 : 1))
+        Task { await model.login(email: address, password: entered, remember: saveSession, route: selectedRoute) }
     }
 }
