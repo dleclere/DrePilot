@@ -1,0 +1,153 @@
+#if DEBUG
+import SwiftUI
+import ThermalCore
+
+// Exercise the real menu bar panel in this debug process only. All clicks
+// target its own window number and the controller uses an offline stub.
+extension SampleRenderer {
+    static func checkMenu(_ model: Controller, menu: MenuBarItem) async {
+        func pause() async { try? await Task.sleep(nanoseconds: 400_000_000) }
+        func button() -> NSStatusBarButton { menu.button! }
+        func checkColour(_ name: String, heating: Bool) {
+            let view = button()
+            precondition(view.imagePosition == (view.title.isEmpty ? .imageOnly : .imageRight))
+            let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
+            view.cacheDisplay(in: view.bounds, to: bitmap)
+            try! bitmap.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "Evidence/" + name + ".png"))
+            var orange = 0, orangeText = 0
+            let scale = CGFloat(bitmap.pixelsWide) / view.bounds.width
+            let split = bitmap.pixelsWide - Int(28 * scale)
+            var textBounds = CGRect.null, iconBounds = CGRect.null
+            for x in 0..<bitmap.pixelsWide {
+                for y in 0..<bitmap.pixelsHigh {
+                    guard let c = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB), c.alphaComponent > 0.5 else { continue }
+                    let pixel = CGRect(x: x, y: y, width: 1, height: 1)
+                    if x >= split { iconBounds = iconBounds.union(pixel) }
+                    else { textBounds = textBounds.union(pixel) }
+                    guard c.redComponent > 0.85, c.greenComponent > 0.28, c.greenComponent < 0.72,
+                          c.blueComponent < 0.4 else { continue }
+                    if x >= split { orange += 1 }
+                    else { orangeText += 1 }
+                }
+            }
+            if !view.title.isEmpty {
+                print(name, "text", textBounds, "icon", iconBounds)
+                guard !textBounds.isNull, !iconBounds.isNull, iconBounds.minX > textBounds.maxX,
+                      abs(textBounds.midY - iconBounds.midY) <= 1 else { exit(1) }
+            }
+            print(name, "orange pixels", orange, "orange text", orangeText, "title", view.title)
+            guard heating ? orange >= 12 : orange == 0, orangeText == 0 else { exit(1) }
+        }
+        func visiblePanel() -> NSView? { menu.panel }
+        func panel() -> NSView {
+            guard let current = visiblePanel() else {
+                print("Menu panel lost focus before the next action")
+                exit(1)
+            }
+            return current
+        }
+        func setPanel(open: Bool) async {
+            // Finishing a miniaturisation can dismiss a transient panel.
+            for _ in 0..<3 {
+                if (visiblePanel() != nil) != open { button().performClick(nil) }
+                await pause()
+                if (visiblePanel() != nil) == open { return }
+            }
+            print("Could not settle menu panel visibility")
+            exit(1)
+        }
+        func capture(_ name: String) {
+            let view = panel()
+            view.layoutSubtreeIfNeeded()
+            print(name, view.bounds.size)
+            let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
+            view.cacheDisplay(in: view.bounds, to: bitmap)
+            try! bitmap.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "Evidence/" + name + ".png"))
+        }
+        func click(_ x: CGFloat, _ yFromTop: CGFloat) async {
+            let view = panel()
+            let w = view.window!
+            let location = NSPoint(x: x, y: view.isFlipped ? yFromTop : view.bounds.height - yFromTop)
+            let point = view.convert(location, to: nil)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                NSApp.postEvent(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber,
+                    context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!, atStart: false)
+            }
+            await pause()
+        }
+        func mainWindow() -> NSWindow? { NSApp.windows.first { $0.title == "DrePilot" && $0.isVisible } }
+        await pause()
+        precondition(NSApp.activationPolicy() == .accessory && mainWindow() == nil)
+        precondition(button().window?.isVisible == true && button().image != nil)
+        print("Cold launch with menu item, no main window and accessory activation passed")
+        precondition(model.signedIn && model.reading?.device.id == "preview")
+        print("Simulated saved session restored before opening the main window")
+        model.showMenuTemperature = true
+        await pause()
+        checkColour("MenuNeutral", heating: false)
+        model.simulateMenuHeat()
+        await pause()
+        checkColour("MenuHeating", heating: true)
+        precondition(button().title == degrees(19.4))
+        model.showMenuTemperature = false
+        await pause()
+        checkColour("MenuHeatingIcon", heating: true)
+        model.disconnectHome()
+        await pause()
+        checkColour("MenuNeutralIcon", heating: false)
+        model.leave()
+        await pause()
+        await setPanel(open: true)
+        capture("MenuSignedOut")
+        await setPanel(open: false)
+        model.startPreview()
+        await setPanel(open: true)
+        capture("Menu")
+        let initial = model.reading!.nativeTarget!
+        await click(258, 202)
+        precondition(model.reading?.nativeTarget == initial + 1)
+        await click(220, 128)
+        precondition(model.reading?.on == false)
+        let standbyHeight = panel().frame.height
+        capture("MenuStandby")
+        await click(220, 128)
+        precondition(panel().frame.height > standbyHeight && model.reading?.on == false)
+        capture("MenuConfirm")
+        await setPanel(open: false)
+        await setPanel(open: true)
+        precondition(panel().frame.height == standbyHeight && model.reading?.on == false)
+        print("Eco adjustment, off and dismissal of power confirmation passed")
+        await setPanel(open: false)
+        model.leave()
+        await model.login(email: "", password: "", remember: false)
+        model.showMenuTemperature = true
+        await pause()
+        precondition(button().title == degrees(19.4) && button().image != nil)
+        print("Icon with optional temperature passed")
+        precondition(mainWindow() == nil)
+        await setPanel(open: true)
+        await click(62, panel().frame.height - 26)
+        await pause()
+        precondition(mainWindow()?.isKeyWindow == true && NSApp.activationPolicy() == .accessory)
+        print("First Open DrePilot creates a key window without a Dock icon")
+        let window = mainWindow()!
+        window.miniaturize(nil)
+        await pause()
+        precondition(window.isMiniaturized)
+        await setPanel(open: true)
+        await click(62, panel().frame.height - 26)
+        await pause()
+        precondition(mainWindow()?.isMiniaturized == false)
+        print("Reopening a minimised window passed")
+        mainWindow()!.performClose(nil)
+        await pause()
+        precondition(mainWindow() == nil && button().window?.isVisible == true)
+        await setPanel(open: true)
+        await click(62, panel().frame.height - 26)
+        await pause()
+        precondition(mainWindow() != nil)
+        print("Reopening a closed window passed")
+    }
+}
+#endif

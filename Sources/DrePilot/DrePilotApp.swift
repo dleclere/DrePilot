@@ -1,0 +1,237 @@
+import SwiftUI
+import ThermalCore
+
+@MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
+    // The session, polling and timers belong to the app, even when the
+    // full controls have never been opened.
+    let model: Controller = {
+        #if DEBUG
+        if CommandLine.arguments.contains("--check-menu") {
+            let stub = UnconfirmedPreview()
+            return Controller(service: stub, storage: stub, wait: { _ in })
+        }
+        #endif
+        return Controller(production: true)
+    }()
+    private var mainWindow: NSWindow?
+    private lazy var menu = MenuBarItem(model: model) { [weak self] in self?.showMain() }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        _ = menu
+        #if DEBUG
+        // A bare SwiftPM executable launches without the bundle's LSUIElement.
+        NSApp.setActivationPolicy(.accessory)
+        if CommandLine.arguments.contains("--check-menu") {
+            Task {
+                await model.restore()
+                await SampleRenderer.checkMenu(model, menu: menu)
+                NSApp.terminate(nil)
+            }
+            return
+        }
+        if CommandLine.arguments.contains("--check-window") {
+            showMain()
+            Task {
+                await SampleRenderer.checkWindow(model)
+                NSApp.terminate(nil)
+            }
+            return
+        }
+        if CommandLine.arguments.contains("--render-samples") {
+            Task {
+                await SampleRenderer.run()
+                NSApp.terminate(nil)
+            }
+            return
+        }
+        #else
+        if CommandLine.arguments.contains("--enable-login-item") {
+            LoginItem.enableForInstallation()
+        }
+        #endif
+        Task { await model.restore() }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        Task { await model.tick() }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func showMain() {
+        let window: NSWindow
+        if let mainWindow {
+            window = mainWindow
+        } else {
+            window = NSWindow(contentViewController: NSHostingController(rootView: MainView(model: model)))
+            window.title = "DrePilot"
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            window.isReleasedWhenClosed = false
+            window.isRestorable = false
+            window.contentMinSize = DrePilotLayout.minimum
+            window.setContentSize(DrePilotLayout.initial)
+            window.center()
+            window.setFrameAutosaveName("HearthControls") // Preserve existing window size across the rename.
+            mainWindow = window
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if (model.pendingTimer || model.syncing) && !model.demo {
+            let alert = NSAlert()
+            alert.messageText = model.pendingTimer ? "Quit with a Mac timer running?" : "Quit before Dreo confirms your changes?"
+            alert.informativeText = model.pendingTimer
+                ? "If you quit, DrePilot cannot finish the off request. Check the heater before leaving."
+                : "Unsent changes will be discarded. Requests already sent may still take effect."
+            alert.addButton(withTitle: "Keep DrePilot open")
+            alert.addButton(withTitle: "Quit")
+            if alert.runModal() != .alertSecondButtonReturn { return .terminateCancel }
+        }
+        model.flushHistory()
+        return .terminateNow
+    }
+}
+
+@main
+struct DrePilotApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+
+    // Only the status item launches automatically. The controls are created on demand.
+    var body: some Scene { Settings { EmptyView() } }
+}
+
+struct MainView: View {
+    @ObservedObject var model: Controller
+    var body: some View {
+        GeometryReader { proxy in
+            let layout = DrePilotLayout(window: proxy.size)
+            Group {
+                if model.signedIn { Dashboard(model: model) } else { SignIn(model: model) }
+            }
+            .environment(\.drePilotLayout, layout)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(minWidth: DrePilotLayout.minimum.width, idealWidth: DrePilotLayout.initial.width, maxWidth: .infinity,
+               minHeight: DrePilotLayout.minimum.height, idealHeight: DrePilotLayout.initial.height, maxHeight: .infinity)
+        .background(Color.paper).foregroundStyle(Color.ink).tint(.copper)
+        .environment(\.colorScheme, .light)
+    }
+}
+
+#if DEBUG
+// A deliberately unresponsive synthetic heater for visual checks of pending
+// state and rollback. This code never opens a socket or accesses Keychain.
+private struct UnconfirmedPreview: HeaterService, SessionStore {
+    let heater = PreviewHeater(nativeFahrenheit: true)
+    func login(email: String, password: String, route: LoginRoute) async throws -> Session { try Session("preview:EU") }
+    func heaters(_ session: Session) async throws -> [Heater] { [heater.device] }
+    func read(_ device: Heater, _ session: Session) async throws -> Reading { try heater.read() }
+    func write(_ change: Change, to device: Heater, session: Session) async throws {
+        try await Task.sleep(nanoseconds: 900_000_000)
+    }
+    func read() throws -> Session? { try Session("preview:EU") }
+    func save(_ session: Session) throws {}
+    func clear() throws {}
+}
+
+@MainActor enum SampleRenderer {
+    static func checkWindow(_ model: Controller) async {
+        try? await Task.sleep(nanoseconds: 450_000_000)
+        guard let window = NSApp.windows.first(where: { $0.title == "DrePilot" && $0.isVisible }) else {
+            print("No visible main window")
+            return
+        }
+        let titleHeight = window.frame.height - window.contentLayoutRect.height
+        print("Window resizable", window.styleMask.contains(.resizable), "title height", titleHeight)
+        precondition(window.styleMask.contains(.resizable))
+        let original = window.frame
+        model.startPreview()
+        for (width, height) in [(360, 380), (400, 710), (620, 540), (720, 510), (860, 610), (1120, 680), (360, 380)] {
+            var frame = window.frame
+            frame.size = NSSize(width: CGFloat(width), height: CGFloat(height) + titleHeight)
+            window.setFrame(frame, display: true)
+            try? await Task.sleep(nanoseconds: 160_000_000)
+            let actual = window.contentLayoutRect.size
+            print("Requested", width, height, "received", actual, "page", model.page.rawValue)
+            if width == 400 { model.page = .comfort }
+            if width == 720 { model.page = .history }
+            if width == 1120 { model.page = .controls }
+        }
+        window.setFrame(original, display: true)
+        model.leave()
+    }
+
+    static func run() async {
+        // Render a separate view with a simulated heater only. No Keychain access.
+        let model = Controller()
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 780, height: 510),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        let hosting = NSHostingView(rootView: MainView(model: model))
+        window.contentView = hosting
+        window.orderBack(nil)
+        func render(_ name: String) async {
+            try? await Task.sleep(nanoseconds: 210_000_000)
+            hosting.layoutSubtreeIfNeeded()
+            guard let bitmap = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) else { return }
+            hosting.cacheDisplay(in: hosting.bounds, to: bitmap)
+            try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "Evidence/" + name + ".png"))
+        }
+        if CommandLine.arguments.contains("--sizes") {
+            let directory = URL(fileURLWithPath: "Evidence/WindowSizes", isDirectory: true)
+            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let sizes: [(String, Int, Int)] = [
+                ("Small", 360, 380), ("Compact", 400, 710), ("Medium", 620, 540),
+                ("Short", 820, 400), ("Wide", 1220, 790)
+            ]
+            for (name, width, height) in sizes {
+                let session = Controller()
+                hosting.rootView = MainView(model: session)
+                let size = NSSize(width: width, height: height)
+                window.setContentSize(size)
+                await render("WindowSizes/\(name)-SignIn")
+                precondition(hosting.bounds.size == size, "Window must accept \(size), got \(hosting.bounds.size)")
+                session.startPreview()
+                for page in Page.allCases {
+                    session.page = page
+                    await render("WindowSizes/\(name)-\(page)")
+                    precondition(hosting.bounds.size == size)
+                }
+                session.leave()
+            }
+            window.orderOut(nil)
+            return
+        }
+        await render("SignIn")
+        model.startPreview()
+        window.setContentSize(NSSize(width: 860, height: 610))
+        await render("Preview")
+        model.page = .history
+        await render("History")
+        model.page = .comfort
+        await render("Comfort")
+        model.page = .device
+        await render("Device")
+        model.page = .controls
+        await model.send(.mode("fan_only"), for: "preview")
+        await render("Fan")
+        await model.send(.mode("h2"), for: "preview")
+        await render("Heat")
+        await model.send(.power(false), for: "preview")
+        await render("Off")
+        await model.send(.toggle("childlock_switch", true), for: "preview")
+        await render("Locked")
+        let source = UnconfirmedPreview()
+        let delayed = Controller(service: source, storage: source, wait: { _ in })
+        await delayed.login(email: "", password: "", remember: false)
+        hosting.rootView = MainView(model: delayed)
+        for _ in 1...4 { delayed.adjust(by: 1, for: "preview") }
+        await render("Syncing")
+        await delayed.finishSync()
+        await render("Rollback")
+        window.orderOut(nil)
+    }
+}
+#endif

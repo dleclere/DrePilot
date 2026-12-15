@@ -1,0 +1,156 @@
+import SwiftUI
+import ThermalCore
+
+struct Panel<Content: View>: View {
+    @Environment(\.drePilotLayout) private var layout
+    let title: String
+    let icon: String
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: layout.large ? 17 : 13) {
+            Label(title, systemImage: icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.copper)
+            content()
+        }.padding(layout.large ? 25 : layout.tight ? 16 : 19).frame(maxWidth: .infinity, alignment: .topLeading)
+            .background(.white, in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.line))
+    }
+}
+
+struct Note: View {
+    var text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text).font(.system(size: 12.5)).foregroundStyle(Color.dim)
+            .fixedSize(horizontal: false, vertical: true).lineSpacing(2)
+    }
+}
+
+struct Comfort: View {
+    @Environment(\.drePilotLayout) private var layout
+    @ObservedObject var model: Controller
+    let reading: Reading
+    @State private var minutes = 30
+    @State private var chooseSensor = false
+    var body: some View {
+        AdaptivePanels {
+            VStack(spacing: 14) {
+                Panel(title: "Sleep timer", icon: "moon.stars") { timer }
+                Panel(title: "Room thermometer", icon: "thermometer.medium") {
+                    if model.hasSensor {
+                        HStack {
+                            Text(model.external.map(degrees) ?? "Unavailable").font(.title2.weight(.medium))
+                            Spacer()
+                            if !model.demo { Button("Disconnect") { model.disconnectSensor() } }
+                        }
+                        Note(model.sensorError ?? "The second reading appears alongside the heater in History. Only the heater controls its thermostat.")
+                    } else {
+                        Note("Optional. Compare another sensor with the heater in History whenever you have one.")
+                        Button("Add a thermometer…") { chooseSensor = true }
+                            .disabled(model.demo)
+                    }
+                }
+            }
+            VStack(spacing: 14) {
+                Panel(title: "Mac alerts", icon: "bell") {
+                    Toggle("Possible open window", isOn: $model.windowAlert)
+                        .onChange(of: model.windowAlert) { _, value in if value { Task { await model.requestAlerts() } } }
+                    Note("Watch for a drop of 2°C in five minutes in Heat or Eco. Also use the heater’s own detection when available.")
+                    Divider()
+                    Toggle("Low room temperature", isOn: $model.coldAlert)
+                        .onChange(of: model.coldAlert) { _, value in if value { Task { await model.requestAlerts() } } }
+                    Note("Warn at 5°C or below. This alert never starts heating.")
+                }
+                Panel(title: "Mac display", icon: "desktopcomputer") {
+                    LoginItemToggle().disabled(model.demo)
+                    Toggle("Room temperature in menu bar", isOn: $model.showMenuTemperature)
+                    Toggle("Warm dial glow when powered on", isOn: $model.glow)
+                    Note("Keep DrePilot running and the Mac awake for live readings and alerts.")
+                }
+            }
+        }.toggleStyle(.switch).controlSize(.small)
+            .font(.system(size: 14)).sheet(isPresented: $chooseSensor) { FormSheet(layout: layout, width: 460) { SensorSetup(model: model) } }
+    }
+
+    @ViewBuilder private var timer: some View {
+        let onboard = model.home?.timerOff != nil && model.localEnd == nil
+        let running = (model.home?.timerOff ?? 0) > 0
+        let anyTimer = running || model.localEnd != nil
+        let enabled = onboard ? model.canSend(.timer(minutes)) :
+            model.reported?.on == true && model.available(.power(false)) && !reading.locked && (!model.linked || model.home?.online == true)
+        if anyTimer {
+            if let end = model.localEnd ?? model.home?.offDate, end > Date() {
+                Text("Off at " + end.formatted(date: .omitted, time: .shortened))
+                    .font(.system(size: 31, weight: .semibold, design: .rounded))
+                Text(end, style: .timer).monospacedDigit().font(.title3).foregroundStyle(Color.dim)
+            } else { Text("Heater reports a \(model.home?.timerOff ?? 0) min timer").font(.headline) }
+            Button(model.localEnd == nil ? "Cancel heater timer" : "Cancel Mac timer") {
+                if model.localEnd != nil { model.cancelMacTimer() }
+                else { model.requestHome(.timer(0), for: reading.device.id) }
+            }.disabled(model.localEnd == nil && !model.canSend(.timer(0)))
+        } else {
+            HStack {
+                Text("\(minutes) min").font(.system(size: 30, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
+                Stepper("Minutes", value: $minutes, in: HomeAction.minutes).labelsHidden()
+                Spacer()
+                Menu("Presets") {
+                    ForEach([5, 10, 15, 30, 45, 60, 90, 120, 180, 240, 360, 480, 600], id: \.self) { m in
+                        Button("\(m) min") { minutes = m }
+                    }
+                }.fixedSize()
+            }
+            Slider(value: Binding(get: { Double(minutes) }, set: { minutes = Int($0.rounded()) }),
+                   in: 1...719).accessibilityLabel("Timer minutes")
+            Button(onboard ? "Start heater timer" : "Start Mac timer") {
+                if onboard { model.requestHome(.timer(minutes), for: reading.device.id) }
+                else { model.startMacTimer(minutes) }
+            }.buttonStyle(SolidButton()).disabled(!enabled)
+        }
+        if model.changingTimer {
+            Note(running ? "Waiting for the heater to confirm the countdown. Keep DrePilot open until it’s confirmed." : "Waiting for the heater to confirm cancellation.")
+        } else if !anyTimer && (!reading.online || reading.on != true || reading.locked) {
+            Note("The heater must be online, on and unlocked to set a timer.")
+        } else if !anyTimer && model.linked && model.home?.online != true {
+            Note("Refresh Dreo Home to check for an existing heater timer.")
+        } else if onboard {
+            Note("Stored on the heater after Dreo confirms. You can then quit DrePilot. Check the heater if the timer is unconfirmed.")
+        } else {
+            Note("DrePilot sends one off request. Keep the Mac awake, online and signed in with DrePilot running. Quitting cancels this timer.")
+        }
+    }
+}
+
+private struct SensorSetup: View {
+    @ObservedObject var model: Controller
+    @Environment(\.dismiss) var dismiss
+    @State private var source = ""
+    @State private var token = ""
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Add a thermometer").font(.title2.bold())
+            Note("Use a Home Assistant entity state URL, an HTTPS temperature feed or a local file. DrePilot reads it once a minute for this session.")
+            HStack {
+                TextField("https://…/api/states/sensor.room", text: $source)
+                Button("Choose file…") {
+                    let picker = NSOpenPanel()
+                    picker.canChooseDirectories = false
+                    picker.allowsMultipleSelection = false
+                    if picker.runModal() == .OK, let url = picker.url { source = url.absoluteString; token = "" }
+                }
+            }
+            SecureField("Optional bearer token", text: $token)
+            Note("Use a trusted source. Files can contain a number in °C or JSON such as {\"temperature\": 20.5, \"unit\": \"C\"}. HTTP is limited to this Mac.")
+            if let error = model.sensorError { Text(error).foregroundStyle(Color.copper) }
+            HStack {
+                Spacer()
+                Button("Cancel") { model.disconnectSensor(); dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Connect") {
+                    Task {
+                        await model.attachSensor(source: source, token: token)
+                        if model.hasSensor { token = ""; dismiss() }
+                    }
+                }.keyboardShortcut(.defaultAction).disabled(model.sensorBusy || source.isEmpty)
+            }
+        }.textFieldStyle(.roundedBorder)
+    }
+}

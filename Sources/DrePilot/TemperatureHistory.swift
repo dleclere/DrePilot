@@ -1,0 +1,195 @@
+import SwiftUI
+import Charts
+import ThermalCore
+
+private enum Trace: String, CaseIterable {
+    case room = "Room", target = "Eco target", external = "Thermometer"
+    var colour: Color {
+        switch self {
+        case .room: return .copper
+        case .target: return .init(hex: 0x806443)
+        case .external: return .init(hex: 0x287779)
+        }
+    }
+    func value(_ s: Sample) -> Double? {
+        switch self {
+        case .room: return s.room
+        case .target: return s.target
+        case .external: return s.external
+        }
+    }
+}
+
+private struct Vertex: Identifiable {
+    let trace: Trace
+    let segment: Int
+    let date: Date
+    let value: Double
+    let isolated: Bool
+    var key: String { trace.rawValue + String(segment) }
+    var id: String { key + String(date.timeIntervalSince1970) }
+}
+
+// Split missing segments before reducing dense data. Keep highs and lows inside each pixel bucket.
+private func vertices(_ samples: [Sample], demo: Bool) -> [Vertex] {
+    var output: [Vertex] = []
+    for trace in Trace.allCases {
+        var segment = 0
+        var points: [(Date, Double)] = []
+        func finish() {
+            guard !points.isEmpty else { return }
+            let stride = max(1, points.count / 280)
+            for start in Swift.stride(from: 0, to: points.count, by: stride) {
+                let bucket = points[start..<min(start + stride, points.count)]
+                var indexes = Set<Int>()
+                if let lo = bucket.indices.min(by: { points[$0].1 < points[$1].1 }),
+                   let hi = bucket.indices.max(by: { points[$0].1 < points[$1].1 }) {
+                    indexes.insert(lo)
+                    indexes.insert(hi)
+                }
+                if bucket.endIndex == points.count { indexes.insert(points.count - 1) }
+                for i in indexes.sorted() {
+                    output.append(Vertex(trace: trace, segment: segment, date: points[i].0, value: points[i].1,
+                                         isolated: points.count == 1))
+                }
+            }
+            points.removeAll(keepingCapacity: true)
+            segment += 1
+        }
+        for sample in samples {
+            guard let value = trace.value(sample) else { finish(); continue }
+            if let previous = points.last, sample.date.timeIntervalSince(previous.0) > (demo ? 1900 : 130) { finish() }
+            points.append((sample.date, value))
+        }
+        finish()
+    }
+    return output
+}
+
+struct TemperatureHistory: View {
+    @ObservedObject var model: Controller
+    @Environment(\.drePilotLayout) private var layout
+    @State private var hours = 24
+    @State private var selection: Date?
+    @State private var clearing = false
+    var body: some View {
+        let end = Date()
+        let start = end.addingTimeInterval(-3600 * Double(hours))
+        let data = model.samples.filter { $0.date >= start && $0.date <= end }
+        let points = vertices(data, demo: model.demo)
+        let focus = selection.flatMap { date in
+            data.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) }
+        } ?? data.last
+        let narrow = layout.contentWidth < 550
+        let compactLegend = layout.contentWidth < 650
+        let present = Trace.allCases.filter { trace in
+            trace != .external || points.contains(where: { $0.trace == trace })
+        }
+        let graph = VStack(alignment: .leading, spacing: layout.short ? 9 : 14) {
+            HStack(spacing: 8) {
+                Text(narrow ? "History" : "Temperature history")
+                    .font(.system(size: narrow ? 18 : 21, weight: .semibold))
+                Spacer(minLength: 0)
+                Picker("Time range", selection: $hours) {
+                    Text("1 hour").tag(1)
+                    Text("24 hours").tag(24)
+                    Text("7 days").tag(168)
+                }.labelsHidden().pickerStyle(.segmented)
+                    .frame(maxWidth: narrow ? 223 : 260).onChange(of: hours) { _, _ in selection = nil }
+            }
+            VStack(alignment: .leading, spacing: compactLegend ? 9 : 18) {
+                if compactLegend, let focus {
+                    Text(focus.date.formatted(date: .abbreviated, time: .shortened))
+                        .foregroundStyle(Color.dim).font(.caption)
+                }
+                HStack(spacing: compactLegend ? 5 : 18) {
+                    ForEach(present, id: \.self) { trace in
+                        let label = compactLegend && trace == .external ? "Sensor" : trace.rawValue
+                        let pair = compactLegend ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                            : AnyLayout(HStackLayout(spacing: 6))
+                        pair {
+                            HStack(spacing: 5) {
+                                Circle().fill(trace.colour).frame(width: 8, height: 8)
+                                Text(label).foregroundStyle(Color.dim).font(.system(size: compactLegend ? 12 : 13))
+                            }
+                            Text(focus.flatMap(trace.value).map(degrees) ?? "—").fontWeight(.semibold).monospacedDigit()
+                        }.frame(maxWidth: compactLegend ? .infinity : nil, alignment: .leading)
+                    }
+                    if !compactLegend, let focus {
+                        Spacer(minLength: 0)
+                        Text(focus.date.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(Color.dim)
+                    }
+                }
+                if points.isEmpty {
+                    ContentUnavailableView("Waiting for readings", systemImage: "chart.xyaxis.line",
+                        description: Text("DrePilot adds a sample when the heater reports a room temperature."))
+                } else {
+                    plot(points, start: start, end: end, selected: focus?.date)
+                }
+            }.padding(compactLegend ? 14 : 21).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.white, in: RoundedRectangle(cornerRadius: 18))
+                .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.line))
+            HStack {
+                Note(narrow ? "Drag to inspect readings." : "Drag across the graph to inspect readings. DrePilot keeps seven days on this Mac while running.")
+                Spacer()
+                Button("Clear history…") { clearing = true }.disabled(model.samples.isEmpty).fixedSize()
+            }
+        }
+        return GeometryReader { proxy in
+            ScrollView {
+                graph.padding(1).frame(height: max(proxy.size.height, 260))
+            }.scrollBounceBehavior(.basedOnSize)
+        }.alert("Clear this heater’s history?", isPresented: $clearing) {
+            Button("Cancel", role: .cancel) {}
+            Button("Clear", role: .destructive) { model.clearHistory() }
+        } message: { Text("This removes the saved readings for this heater on this Mac. New readings will continue to appear.") }
+    }
+
+    private func clockLabel(_ date: Date) -> String {
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+    }
+
+    private func plot(_ points: [Vertex], start: Date, end: Date, selected: Date?) -> some View {
+        let bottom = floor(points.map(\.value).min() ?? 0) - 0.5
+        let top = ceil(points.map(\.value).max() ?? 25) + 0.5
+        return Chart {
+            ForEach(points) { p in
+                if p.isolated {
+                    PointMark(x: .value("Time", p.date), y: .value(p.trace.rawValue, p.value))
+                        .foregroundStyle(p.trace.colour)
+                } else {
+                    LineMark(x: .value("Time", p.date), y: .value(p.trace.rawValue, p.value),
+                             series: .value("Series", p.key))
+                        .foregroundStyle(p.trace.colour)
+                        .lineStyle(StrokeStyle(lineWidth: p.trace == .room ? 2.5 : 1.8,
+                                               dash: p.trace == .target ? [6, 4] : []))
+                        .interpolationMethod(p.trace == .target ? .stepEnd : .linear)
+                }
+            }
+            if let selected, selection != nil {
+                RuleMark(x: .value("Reading", selected)).foregroundStyle(Color.dim.opacity(0.6))
+            }
+        }
+        .chartXScale(domain: start...end)
+        .chartYScale(domain: bottom...top)
+        .chartYAxis {
+            AxisMarks(position: .leading, values: .automatic(desiredCount: layout.short ? 3 : 5)) { axis in
+                AxisGridLine()
+                AxisValueLabel { if let n = axis.as(Double.self) { Text(degrees(n)) } }
+            }
+        }
+        .chartXAxis {
+            AxisMarks(values: .automatic(desiredCount: max(3, min(11, Int(layout.contentWidth / 110))))) { axis in
+                AxisGridLine()
+                AxisValueLabel {
+                    if let date = axis.as(Date.self) {
+                        Text(hours == 168 ? date.formatted(.dateTime.weekday(.abbreviated).day()) :
+                                clockLabel(date))
+                    }
+                }
+            }
+        }
+        .chartXSelection(value: $selection)
+    }
+}

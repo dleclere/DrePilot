@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 720" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2=".18" y2="1">
+      <stop stop-color="#ff975d"/><stop offset=".46" stop-color="#ffda97"/><stop offset=".78" stop-color="#fff2ca"/>
+    </linearGradient>
+    <radialGradient id="sun"><stop stop-color="#fff6c9"/><stop offset=".28" stop-color="#fff0bd" stop-opacity=".9"/><stop offset="1" stop-color="#ffdc9f" stop-opacity="0"/></radialGradient>
+    <linearGradient id="haze" x1=".1" y1="0" x2=".8" y2="1"><stop stop-color="#ffae58"/><stop offset=".85" stop-color="#ff7b34"/></linearGradient>
+    <linearGradient id="dawn" x1="0" y1=".3" x2="1" y2=".8"><stop stop-color="#ff692d"/><stop offset=".6" stop-color="#ffac59"/><stop offset="1" stop-color="#ffcb80"/></linearGradient>
+    <linearGradient id="dusk" x1=".85" y1="0" x2=".45" y2="1"><stop stop-color="#da3c17"/><stop offset=".55" stop-color="#f65c22"/><stop offset="1" stop-color="#ff9c4e"/></linearGradient>
+    <linearGradient id="amber" x1=".2" y1="0" x2=".75" y2=".8"><stop stop-color="#ff9a42"/><stop offset=".4" stop-color="#f5541d"/><stop offset="1" stop-color="#9f1e13"/></linearGradient>
+    <linearGradient id="rust" x1=".45" y1="0" x2=".7" y2="1"><stop stop-color="#fa692c"/><stop offset=".64" stop-color="#aa241a"/><stop offset="1" stop-color="#711d19"/></linearGradient>
+    <filter id="grain"><feTurbulence baseFrequency=".65" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h800v720H0z"/>
+  <circle cx="149" cy="298" r="243" fill="url(#sun)"/>
+  <circle cx="149" cy="298" r="77" fill="#fff5cf"/>
+  <path fill="url(#haze)" d="M0 287C238 329 214 485 511 391S761 204 800 232V720H0Z"/>
+  <path fill="url(#dawn)" d="M0 408C210 494 404 475 594 341Q712 258 800 264V720H0Z"/>
+  <path fill="url(#dusk)" d="M0 314C156 334 201 457 440 509Q705 576 800 451V720H0Z"/>
+  <path fill="url(#amber)" d="M0 577C307 644 495 523 635 439Q722 384 800 373V720H0Z"/>
+  <path fill="url(#rust)" d="M0 458C140 478 231 577 421 616Q662 660 800 573V720H0Z"/>
+  <path fill="#f5904a" opacity=".16" d="M0 465C255 547 271 762 800 651V720H0Z"/>
+  <path filter="url(#grain)" opacity=".115" d="M0 0h800v720H0z"/>
+</svg>
