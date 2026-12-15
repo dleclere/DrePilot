@@ -148,6 +148,32 @@ final class ControllerTests: XCTestCase {
         XCTAssertEqual(store.accesses, 0)
     }
 
+    func testTooltipUsesDeviceAndStateWithoutLeakingDemoOrStaleReadings() async throws {
+        let transport = FakeDreo()
+        let model = await connect(transport)
+        let r = try XCTUnwrap(model.reported)
+        XCTAssertEqual(model.menuTooltip(at: r.time), "\(r.device.name) · Eco")
+        XCTAssertEqual(model.menuTooltip(at: r.time.addingTimeInterval(46)), "\(r.device.name) · Reading out of date")
+        transport.fields["connected"] = false
+        await model.refresh()
+        XCTAssertEqual(model.menuTooltip(at: Date()), "\(r.device.name) · Offline")
+        model.leave()
+        XCTAssertEqual(model.menuTooltip(at: Date()), "Heater controls")
+        model.startPreview()
+        XCTAssertEqual(model.menuTooltip(at: Date()), "Offline preview")
+        XCTAssertTrue(transport.writes.isEmpty)
+    }
+
+    func testPreviewDisplayChangesAreDiscardedOnExit() {
+        let model = Controller()
+        model.startPreview()
+        model.showMenuTemperature = true
+        model.glow = true
+        model.leave()
+        XCTAssertFalse(model.showMenuTemperature)
+        XCTAssertFalse(model.glow)
+    }
+
     func testMenuTemperatureIsOptionalAndUsesFreshReportedRoomOnly() async throws {
         let transport = FakeDreo()
         let model = await connect(transport)

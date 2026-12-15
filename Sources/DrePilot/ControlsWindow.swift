@@ -9,18 +9,20 @@ import SwiftUI
 final class ControlsWindow: NSWindow, NSToolbarDelegate {
     private static let pagesID = NSToolbarItem.Identifier("DrePilot.pages")
     private static let refreshID = NSToolbarItem.Identifier("DrePilot.refresh")
-    private static let accountID = NSToolbarItem.Identifier("DrePilot.account")
+    private static let settingsID = NSToolbarItem.Identifier("DrePilot.settings")
     private let model: Controller
+    private let openPreferences: () -> Void
     private var changes: AnyCancellable?
     private var resize: AnyCancellable?
     private lazy var pages = NSToolbarItemGroup(
         itemIdentifier: Self.pagesID, titles: Page.allCases.map(\.rawValue), selectionMode: .selectOne,
         labels: nil, target: self, action: #selector(selectPage))
     private lazy var refreshItem = NSToolbarItem(itemIdentifier: Self.refreshID)
-    private lazy var leaveItem = NSToolbarItem(itemIdentifier: Self.accountID)
+    private lazy var settingsItem = NSToolbarItem(itemIdentifier: Self.settingsID)
 
-    init(model: Controller, restoreFrame: Bool = true) {
+    init(model: Controller, restoreFrame: Bool = true, openPreferences: @escaping () -> Void) {
         self.model = model
+        self.openPreferences = openPreferences
         super.init(contentRect: NSRect(origin: .zero, size: DrePilotLayout.initial),
                    styleMask: [.titled, .closable, .miniaturizable, .resizable],
                    backing: .buffered, defer: false)
@@ -74,11 +76,10 @@ final class ControlsWindow: NSWindow, NSToolbarDelegate {
         adaptNavigation()
         pages.isEnabled = model.reading != nil
         refreshItem.isEnabled = !model.inUse && model.selected != nil
-        leaveItem.isEnabled = !model.busy && !model.syncing
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.flexibleSpace, Self.pagesID, .flexibleSpace, Self.refreshID, Self.accountID]
+        [.flexibleSpace, Self.pagesID, .flexibleSpace, Self.refreshID, Self.settingsID]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -106,33 +107,18 @@ final class ControlsWindow: NSWindow, NSToolbarDelegate {
             refreshItem.autovalidates = false
             refreshItem.visibilityPriority = .low
             return refreshItem
-        case Self.accountID:
-            leaveItem.label = model.demo ? "Exit Preview" : "Sign Out…"
-            leaveItem.toolTip = leaveItem.label
-            leaveItem.image = NSImage(systemSymbolName: model.demo ? "xmark.circle" : "rectangle.portrait.and.arrow.right",
-                                      accessibilityDescription: leaveItem.label)
-            leaveItem.target = self
-            leaveItem.action = #selector(leave)
-            leaveItem.autovalidates = false
-            return leaveItem
+        case Self.settingsID:
+            settingsItem.label = "Settings…"
+            settingsItem.toolTip = "Settings (⌘,)"
+            settingsItem.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: "Settings")
+            settingsItem.target = self
+            settingsItem.action = #selector(settings)
+            return settingsItem
         default: return nil
         }
     }
 
-    @objc private func leave() {
-        guard !model.busy, !model.syncing else { return }
-        let timer = model.localEnd != nil
-        if model.demo && !timer { model.leave(); return }
-        let alert = NSAlert()
-        alert.messageText = timer ? "Cancel the Mac timer and sign out?" : "Sign out of DrePilot?"
-        alert.informativeText = "The heater will keep its current settings."
-        alert.addButton(withTitle: timer ? "Keep Timer" : "Cancel")
-        alert.addButton(withTitle: timer ? "Cancel Timer and Sign Out" : "Sign Out").hasDestructiveAction = true
-        alert.beginSheetModal(for: self) { [weak self] result in
-            guard let self, result == .alertSecondButtonReturn, !model.busy, !model.syncing else { return }
-            model.leave()
-        }
-    }
+    @objc private func settings() { openPreferences() }
 
     @objc private func refresh() {
         guard model.selected != nil, !model.inUse else { return }
@@ -149,6 +135,8 @@ final class ControlsWindow: NSWindow, NSToolbarDelegate {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if attachedSheet == nil, event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
            let key = event.charactersIgnoringModifiers {
+            if key == "," { openPreferences(); return true }
+            if key == "q" { NSApp.terminate(nil); return true }
             if key == "w" { performClose(nil); return true }
             if key == "r", model.signedIn { refresh(); return true }
             if let number = Int(key), let page = Page.numbered(number), model.reading != nil {

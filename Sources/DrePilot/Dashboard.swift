@@ -344,6 +344,8 @@ struct Dashboard: View {
                 Text(model.syncing ? "Syncing…" : "Reading…")
                     .foregroundStyle(model.syncing ? Color.copper : Color.dim)
                     .help(model.syncing ? "Showing your choices while Dreo confirms them." : "Updating from Dreo.")
+            } else if model.demo {
+                Button("Exit Preview") { model.leave() }.fixedSize().disabled(model.syncing)
             } else if model.devices.count > 1 {
                 Menu("Heaters") {
                     ForEach(model.devices, id: \.id) { device in

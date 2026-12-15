@@ -29,7 +29,7 @@ A native SwiftUI menu bar app for room temperature, Eco controls and heating act
 
 1. [Download the Mac app](https://github.com/dleclere/DrePilot/releases/download/v1.7.1/DrePilot-1.7.1.zip). If you see a ZIP file in Downloads, double-click it to extract **DrePilot**.
 2. If you’re upgrading, quit the previous version. Drag **DrePilot** into **Applications** and open it.
-3. Click the **three heat waves** in the menu bar and choose **Open DrePilot**. The app starts without a window or Dock icon.
+3. Click the **three heat waves** in the menu bar and choose **Open Window** (**Open DrePilot** in earlier versions). The app starts without a window or Dock icon.
 4. Choose **Try offline preview** to explore with simulated readings, or sign in with the Dreo account you used to pair your heater. For UK accounts, choose **Europe (UK / EU)**.
 
 **Upgrading from 1.7.0?** The signing identity changed in 1.7.1. macOS may ask for permission to restore each saved Dreo session from Keychain. Check that the request comes from DrePilot before approving it. If your readings are already updating, no action is needed.
@@ -76,7 +76,7 @@ If you installed DrePilot in your personal Applications folder, use `~/Applicati
 
 ### Make the menu bar yours
 
-- In **Timer &amp; alerts → Mac display**, enable the room temperature and choose whether to open DrePilot at login.
+- Click the gear or press **⌘,** to open **Settings** and choose whether to show room temperature or open DrePilot at login. In versions before 1.7.3, use **Timer &amp; alerts → Mac display**.
 - For the orange heating indicator, choose **Device → Connect Dreo Home**. The optional second sign-in enables activity reports and extra controls on the Atom 316S. Cloud updates can take a moment.
 - Close the window to keep DrePilot in the menu bar. A Mac timer needs DrePilot running on an awake, online Mac. A confirmed heater countdown runs on the heater itself.
 

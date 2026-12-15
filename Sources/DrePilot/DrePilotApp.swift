@@ -18,7 +18,9 @@ private let isVisualTest = CommandLine.arguments.contains { ["--check-menu", "--
         return Controller(production: true)
     }()
     private var mainWindow: NSWindow?
-    private lazy var menu = MenuBarItem(model: model) { [weak self] in self?.showMain() }
+    private var settingsWindow: NSWindow?
+    private lazy var menu = MenuBarItem(model: model,
+        openMain: { [weak self] in self?.showMain() }, openPreferences: { [weak self] in self?.showSettings() })
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG
@@ -79,15 +81,32 @@ private let isVisualTest = CommandLine.arguments.contains { ["--check-menu", "--
             window = mainWindow
         } else {
             #if DEBUG
-            window = ControlsWindow(model: model, restoreFrame: !isVisualTest)
+            let restoreFrame = !isVisualTest
             #else
-            window = ControlsWindow(model: model)
+            let restoreFrame = true
             #endif
+            window = ControlsWindow(model: model, restoreFrame: restoreFrame) { [weak self] in self?.showSettings() }
             mainWindow = window
         }
         NSApp.activate(ignoringOtherApps: true)
         if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
+    }
+
+    func showSettings() {
+        if settingsWindow == nil {
+            let view = MacSettings(model: model) { [weak self] in self?.settingsWindow?.close() }
+            let host = NSHostingController(rootView: view)
+            let window = NSWindow(contentViewController: host)
+            window.title = "DrePilot Settings"
+            window.styleMask = [.titled, .closable]
+            window.isReleasedWhenClosed = false
+            window.isRestorable = false
+            window.center()
+            settingsWindow = window
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        settingsWindow?.makeKeyAndOrderFront(nil)
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -111,7 +130,14 @@ struct DrePilotApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     // Only the status item launches automatically. The controls are created on demand.
-    var body: some Scene { Settings { EmptyView() } }
+    var body: some Scene {
+        Settings { EmptyView() }
+            .commands {
+                CommandGroup(replacing: .appSettings) {
+                    Button("Settings…") { delegate.showSettings() }.keyboardShortcut(",")
+                }
+            }
+    }
 }
 
 struct MainView: View {

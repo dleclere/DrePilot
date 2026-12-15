@@ -40,8 +40,8 @@ final class Controller: ObservableObject {
     @Published private(set) var sensorBusy = false
     @Published var windowAlert = false { didSet { savePreference("windowAlert", windowAlert) } }
     @Published var coldAlert = false { didSet { savePreference("coldAlert", coldAlert) } }
-    @Published var showMenuTemperature = false { didSet { savePreference("showMenu", showMenuTemperature) } }
-    @Published var glow = false { didSet { savePreference("glow", glow) } }
+    @Published var showMenuTemperature = false { didSet { saveDisplayPreference("showMenu", showMenuTemperature) } }
+    @Published var glow = false { didSet { saveDisplayPreference("glow", glow) } }
     @Published var fine = true { didSet { savePreference("fine", fine) } }
     private var history: History?
     private var sensor: ExternalSensor?
@@ -79,6 +79,10 @@ final class Controller: ObservableObject {
         self.service = service
         self.storage = storage
         self.wait = wait
+        if production {
+            showMenuTemperature = UserDefaults.standard.bool(forKey: "showMenu")
+            glow = UserDefaults.standard.bool(forKey: "glow")
+        }
     }
 
     func restore() async {
@@ -154,6 +158,10 @@ final class Controller: ObservableObject {
         devices = []
         selected = nil
         reported = nil
+        if demo {
+            glow = production && UserDefaults.standard.bool(forKey: "glow")
+            showMenuTemperature = production && UserDefaults.standard.bool(forKey: "showMenu")
+        }
         demo = false
         signedIn = false
         busy = false
@@ -517,6 +525,10 @@ extension Controller {
 }
 
 extension Controller {
+    private func saveDisplayPreference(_ key: String, _ value: Bool) {
+        if production && !demo { UserDefaults.standard.set(value, forKey: key) }
+    }
+
     private func savePreference(_ key: String, _ value: Bool) {
         if production && !demo && signedIn { UserDefaults.standard.set(value, forKey: key) }
     }

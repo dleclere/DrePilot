@@ -5,12 +5,12 @@ DrePilot is an independent Mac app for controlling a Dreo heater through Dreo’
 ## Get started
 
 1. Pair your heater with Dreo Home on your phone.
-2. Open DrePilot and sign in with the same Dreo email and password. For a UK or EU account, choose **Europe (UK / EU)**. **Automatic** starts with the US service.
+2. Launch DrePilot, click the heat waves in the menu bar and choose **Open Window**. Sign in with the same Dreo email and password. For a UK or EU account, choose **Europe (UK / EU)**. **Automatic** starts with the US service.
 3. If you have more than one heater, choose **Heaters** beside the connection status and select a device. Use **Find heaters** if yours is missing.
 
 **Try offline preview** lets you explore with simulated readings and controls. It cannot operate a heater.
 
-To restore your session on the next launch, select **Keep me signed in using Keychain**. You can also enable **Timer & alerts → Mac display → Open DrePilot at login**. Live readings and alerts require DrePilot to be running and the Mac to be awake and online.
+To restore your session on the next launch, select **Keep me signed in using Keychain**. You can also enable **Settings → Open DrePilot at login**. Live readings and alerts require DrePilot to be running and the Mac to be awake and online.
 
 ## Get around the Mac app
 
@@ -18,7 +18,9 @@ DrePilot follows your Mac’s Light, Dark or Auto appearance. On macOS 26 and la
 
 Choose a page in the toolbar, or use the page menu when the window is narrow. Press **⌘1** for Controls, **⌘2** for History, **⌘3** for Timer & alerts or **⌘4** for Device. **⌘R** refreshes the heater. **⌘W** closes the window and leaves DrePilot running in the menu bar.
 
-The button next to Refresh exits the offline preview. When connected, it asks you to confirm before signing out.
+Click the gear in the menu bar panel or the window toolbar, or press **⌘,** to open **Settings**. You can change login and display preferences here. When connected, choose **Sign Out…** in Settings to leave your account. Signing out cancels any Mac timer.
+
+In the offline preview, choose **Exit Preview** at the bottom of the main window to return to sign-in. Preview changes are temporary.
 
 ## Control your heater
 
@@ -32,9 +34,9 @@ Changes appear immediately while DrePilot syncs. If Dreo does not confirm a chan
 
 Click the heat waves in the macOS menu bar for the selected heater’s room temperature, mode and any active off timer. In Eco, use **−** and **+** to adjust the target. **Turn off** sends a request immediately. **Turn on…** asks for confirmation.
 
-Choose **Open DrePilot** for the full window or **Quit DrePilot** to exit. Closing the window leaves the menu bar app running. To show the room temperature beside the icon, enable **Timer & alerts → Mac display → Room temperature in menu bar**.
+Hover over the icon to see your heater’s name and status. Choose **Open Window** for the full controls or **Quit** to exit. Closing the window leaves the menu bar app running. To show the room temperature to the left of the icon, enable **Settings → Show room temperature in menu bar**.
 
-The waves turn orange when a recent Dreo Home reading reports an active heating element. They remain neutral when the element is idle or activity is unavailable. Eco can stay on while the element is idle.
+The waves turn orange and the tooltip includes **Heating** when a recent Dreo Home reading confirms an active heating element. With **Differentiate Without Color** enabled in macOS, the icon also changes to a flame. The waves remain neutral when the element is idle or activity is unavailable. Eco can stay on while the element is idle.
 
 ## Optional Dreo Home connection
 
@@ -54,7 +56,9 @@ Optional **Mac alerts** can warn about a possible open window after a drop of at
 
 ## History and an optional thermometer
 
-**History** shows local room readings over 1 hour, 24 hours or 7 days. Move the pointer over the graph to inspect a reading, or click and drag to keep a reading selected when the pointer leaves. Gaps indicate unavailable readings. **Clear history…** removes the selected heater’s saved readings. New readings continue to accumulate.
+**History** shows local readings over 1 hour, 24 hours or 7 days. The solid line shows room temperature, the dashed line shows the Eco target and the dotted line shows an optional thermometer. Gaps indicate unavailable readings.
+
+Move the pointer over the graph to inspect a reading. Click or drag to select one, then use **←** and **→** to step through the readings. **Clear history…** removes the selected heater’s saved readings. New readings continue to accumulate.
 
 To compare a second sensor, choose **Timer & alerts → Add a thermometer…**. Use a local file, a trusted HTTPS temperature feed or an HTTP endpoint on this Mac. A Home Assistant entity state URL can use an optional bearer token. A file can contain a number in °C or JSON such as the following.
 

@@ -77,6 +77,21 @@ extension SampleRenderer {
             await pause()
         }
         func mainWindow() -> NSWindow? { NSApp.windows.first { $0.title == "DrePilot" && $0.isVisible } }
+        func openControls() async -> NSWindow {
+            await setPanel(open: true)
+            await click(62, panel().frame.height - 26)
+            // AppKit restores miniaturised windows asynchronously.
+            for _ in 0..<20 {
+                if let window = mainWindow(), !window.isMiniaturized, window.isKeyWindow, menu.panel == nil {
+                    precondition(NSApp.activationPolicy() == .accessory)
+                    return window
+                }
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            print("Open Window failed. Visible:", mainWindow() != nil, "key:", mainWindow()?.isKeyWindow == true,
+                  "active:", NSApp.isActive, "panel open:", menu.panel != nil)
+            exit(1)
+        }
         await pause()
         precondition(NSApp.activationPolicy() == .accessory && mainWindow() == nil)
         precondition(button().window?.isVisible == true && button().image != nil)
@@ -89,6 +104,8 @@ extension SampleRenderer {
         model.simulateMenuHeat()
         await pause()
         checkColour("MenuHeating", heating: true)
+        precondition(button().toolTip == "Living room · Eco · Heating")
+        precondition(button().accessibilityLabel()?.contains("DrePilot") == true)
         precondition(button().title == degrees(19.4))
         model.showMenuTemperature = false
         await pause()
@@ -99,10 +116,12 @@ extension SampleRenderer {
         model.leave()
         await pause()
         await setPanel(open: true)
+        precondition(button().toolTip == "Heater controls")
         capture("MenuSignedOut")
         await setPanel(open: false)
         model.startPreview()
         await setPanel(open: true)
+        precondition(button().toolTip == "Offline preview")
         capture("Menu")
         let initial = model.reading!.nativeTarget!
         await click(258, 202)
@@ -127,26 +146,30 @@ extension SampleRenderer {
         print("Icon with optional temperature passed")
         precondition(mainWindow() == nil)
         await setPanel(open: true)
-        await click(62, panel().frame.height - 26)
+        await click(280, 30)
+        guard let settings = NSApp.windows.first(where: { $0.title == "DrePilot Settings" && $0.isKeyWindow }),
+              mainWindow() == nil, menu.panel == nil, !settings.styleMask.contains(.miniaturizable),
+              !settings.styleMask.contains(.resizable) else {
+            print("Failed to open independent Settings window")
+            exit(1)
+        }
+        settings.performClose(nil)
         await pause()
-        precondition(mainWindow()?.isKeyWindow == true && NSApp.activationPolicy() == .accessory)
-        print("First Open DrePilot creates a key window without a Dock icon")
-        let window = mainWindow()!
+        precondition(!settings.isVisible)
+        print("Opening Settings from the menu without a main window passed")
+        let window = await openControls()
+        print("Open Window creates a key window without a Dock icon")
         window.miniaturize(nil)
         await pause()
         precondition(window.isMiniaturized)
-        await setPanel(open: true)
-        await click(62, panel().frame.height - 26)
-        await pause()
-        precondition(mainWindow()?.isMiniaturized == false)
+        let restored = await openControls()
+        precondition(restored === window)
         print("Reopening a minimised window passed")
         mainWindow()!.performClose(nil)
         await pause()
         precondition(mainWindow() == nil && button().window?.isVisible == true)
-        await setPanel(open: true)
-        await click(62, panel().frame.height - 26)
-        await pause()
-        precondition(mainWindow() != nil)
+        let reopened = await openControls()
+        precondition(reopened === window)
         print("Reopening a closed window passed")
     }
 }

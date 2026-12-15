@@ -68,16 +68,9 @@ struct Comfort: View {
                         .onChange(of: model.coldAlert) { _, value in if value { Task { await model.requestAlerts() } } }
                     Note("Warn at 5°C or below. This alert never starts heating.")
                 }
-                Panel(title: "Mac display", icon: "desktopcomputer") {
-                    LoginItemToggle().disabled(model.demo)
-                    Toggle(isOn: $model.showMenuTemperature) {
-                        Text("Room temperature in menu bar").frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    Toggle(isOn: $model.glow) {
-                        Text("Warm dial glow when powered on").frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    Note("Keep DrePilot running and the Mac awake for live readings and alerts.")
-                }
+                Note("Keep DrePilot running and your Mac awake for live readings and alerts.")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 4)
             }
         }.toggleStyle(.switch).controlSize(.regular)
             .font(.body).sheet(isPresented: $chooseSensor) { FormSheet(layout: layout, width: 460) { SensorSetup(model: model) } }

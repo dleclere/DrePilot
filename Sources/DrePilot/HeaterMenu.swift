@@ -26,18 +26,28 @@ extension Controller {
         return currentRoom(at: Date())
     }
 
-    var menuStatus: String {
+    var menuStatus: String { menuStatus(at: Date()) }
+
+    func menuTooltip(at now: Date) -> String {
+        if demo { return "Offline preview" }
+        guard let name = selected?.name, signedIn else {
+            return signedIn || busy || restoring ? menuStatus(at: now) : "Heater controls"
+        }
+        return [name, menuStatus(at: now)].joined(separator: " · ")
+    }
+
+    private func menuStatus(at now: Date) -> String {
         if !signedIn {
             if restoring { return "Restoring your session…" }
-            return busy ? "Signing in…" : "Sign in to DrePilot to see your heater."
+            return busy ? "Signing in…" : "Sign in to see your heater."
         }
         if failedRead { return "Reading unavailable" }
         guard let r = reading else { return inUse ? "Finding your heater…" : "No heater selected" }
         if !r.online { return "Offline" }
-        if Date().timeIntervalSince(r.time) > 45 { return "Reading out of date" }
+        if !demo && !(0...45).contains(now.timeIntervalSince(r.time)) { return "Reading out of date" }
         if changingPower { return r.on == true ? "Turning on…" : "Turning off…" }
         guard let on = r.on else { return "Power unknown" }
-        if on && menuHeating(at: Date()) { return "\(r.modeName) · Heating" }
+        if on && menuHeating(at: now) { return "\(r.modeName) · Heating" }
         return on ? r.modeName : "Standby"
     }
 
@@ -50,25 +60,30 @@ extension Controller {
 struct HeaterMenu: View {
     @ObservedObject var model: Controller
     let openMain: () -> Void
+    let openPreferences: () -> Void
     @State private var confirmID: String?
+    @AccessibilityFocusState private var confirmationFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Mark()
-                Spacer()
-                if model.demo {
-                    Text("Preview").font(.caption.weight(.semibold)).foregroundStyle(Color.copper)
-                        .padding(.horizontal, 8).padding(.vertical, 4).background(Color.copper.opacity(0.13), in: Capsule())
-                }
+                Label(model.selected?.name ?? "Heater controls", systemImage: "heater.vertical")
+                    .font(.headline).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 4)
                 if model.selected != nil {
                     Button {
                         Task { await model.refresh() }
                     } label: {
                         Image(systemName: "arrow.clockwise").frame(width: 24, height: 24)
                     }.buttonStyle(.borderless).disabled(model.inUse)
-                        .help("Refresh heater").accessibilityLabel("Refresh heater")
+                        .help("Refresh heater (⌘R)").accessibilityLabel("Refresh heater")
+                        .keyboardShortcut("r")
                 }
+                Button(action: openPreferences) {
+                    Image(systemName: "gearshape").frame(width: 24, height: 24)
+                }.buttonStyle(.borderless).help("Settings (⌘,)").accessibilityLabel("Settings")
+                    .keyboardShortcut(",")
             }
             if let r = model.reading {
                 details(r)
@@ -86,10 +101,11 @@ struct HeaterMenu: View {
             }
             Divider()
             HStack {
-                Button("Open DrePilot", action: openMain).buttonStyle(.borderless)
+                Button("Open Window", action: openMain).buttonStyle(.borderless)
                     .fontWeight(.semibold)
                 Spacer()
-                Button("Quit DrePilot") { NSApp.terminate(nil) }.buttonStyle(.borderless).foregroundStyle(.secondary)
+                Button("Quit") { NSApp.terminate(nil) }.buttonStyle(.borderless)
+                    .keyboardShortcut("q").help("Quit DrePilot (⌘Q)").accessibilityLabel("Quit DrePilot")
             }
         }
         .padding(18).frame(width: 310).fixedSize(horizontal: false, vertical: true)
@@ -102,22 +118,26 @@ struct HeaterMenu: View {
     @ViewBuilder private func details(_ r: Reading) -> some View {
         let room = model.currentRoom(at: Date())
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(r.device.name).font(.headline).lineLimit(1).truncationMode(.middle)
-                    .help(r.device.name)
-                Spacer(minLength: 3)
+            HStack(spacing: 6) {
+                if model.menuHeating(at: Date()) {
+                    Image(systemName: "flame.fill").foregroundStyle(Color.copper).accessibilityHidden(true)
+                }
+                Text(model.menuStatus).font(.callout.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
                 if r.locked || model.changingLock {
                     Image(systemName: "lock.fill").accessibilityLabel("Child lock")
                 }
-                Text(model.menuStatus).font(.callout.weight(.medium)).foregroundStyle(Color.copper)
-                    .lineLimit(1).layoutPriority(1)
+                Spacer(minLength: 0)
+                if model.demo {
+                    Text("Preview").font(.caption.weight(.semibold)).foregroundStyle(Color.copper)
+                }
             }
             HStack(spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Room").foregroundStyle(.secondary).font(.callout)
                     Text(room ?? "—").font(.system(size: 28, weight: .medium, design: .rounded))
                         .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-                }
+                }.accessibilityElement(children: .combine)
                 Spacer(minLength: 0)
                 if let on = r.on, confirmID == nil, on || !model.changingPower {
                     Button {
@@ -138,7 +158,7 @@ struct HeaterMenu: View {
                     VStack(spacing: 2) {
                         Text("Eco target").font(.callout).foregroundStyle(.secondary)
                         Text(degrees(target)).monospacedDigit().font(.system(size: 24, weight: .medium, design: .rounded))
-                    }
+                    }.accessibilityElement(children: .combine)
                     Spacer()
                     TargetStep(model: model, reading: r, delta: 1, diameter: 36)
                 }
@@ -146,14 +166,20 @@ struct HeaterMenu: View {
         }.padding(15)
             .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 16))
         if let id = confirmID, id == r.device.id, model.available(.power(true)) {
-            Note(model.powerOnMessage)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Turn on \(r.device.name)?").font(.headline)
+                Note(model.powerOnMessage)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityFocused($confirmationFocused)
+            .onAppear { confirmationFocused = true }
             HStack {
-                Button("Cancel", role: .cancel) { confirmID = nil }
+                Button("Cancel", role: .cancel) { confirmID = nil }.keyboardShortcut(.cancelAction)
                 Spacer()
                 Button("Turn on") {
                     confirmID = nil
                     model.request(.power(true), for: id)
-                }.buttonStyle(.borderedProminent)
+                }.buttonStyle(.bordered)
             }
         }
     }

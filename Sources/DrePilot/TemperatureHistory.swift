@@ -11,12 +11,32 @@ private enum Trace: String, CaseIterable {
         case .external: return .teal
         }
     }
+    var stroke: StrokeStyle {
+        switch self {
+        case .room: return StrokeStyle(lineWidth: 2.5, lineCap: .round)
+        case .target: return StrokeStyle(lineWidth: 1.8, lineCap: .round, dash: [6, 4])
+        case .external: return StrokeStyle(lineWidth: 1.8, lineCap: .round, dash: [1, 4])
+        }
+    }
     func value(_ s: Sample) -> Double? {
         switch self {
         case .room: return s.room
         case .target: return s.target
         case .external: return s.external
         }
+    }
+}
+
+private struct TraceSwatch: View {
+    let trace: Trace
+    var body: some View {
+        Path { path in
+            path.move(to: CGPoint(x: 1, y: 4))
+            path.addLine(to: CGPoint(x: 25, y: 4))
+        }
+        .stroke(trace.colour, style: trace.stroke)
+        .frame(width: 26, height: 8)
+        .accessibilityHidden(true)
     }
 }
 
@@ -73,6 +93,7 @@ struct TemperatureHistory: View {
     @State private var selection: Date?
     @State private var hoverDate: Date?
     @State private var clearing = false
+    @FocusState private var chartFocused: Bool
     var body: some View {
         let end = Date()
         let start = end.addingTimeInterval(-3600 * Double(hours))
@@ -82,7 +103,7 @@ struct TemperatureHistory: View {
             data.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) }
         } ?? data.last
         let narrow = layout.contentWidth < 550
-        let compactLegend = layout.contentWidth < 650
+        let compactLegend = layout.contentWidth < 740
         let present = Trace.allCases.filter { trace in
             trace != .external || points.contains(where: { $0.trace == trace })
         }
@@ -113,28 +134,48 @@ struct TemperatureHistory: View {
                             : AnyLayout(HStackLayout(spacing: 6))
                         pair {
                             HStack(spacing: 5) {
-                                Circle().fill(trace.colour).frame(width: 8, height: 8)
+                                TraceSwatch(trace: trace)
                                 Text(label).foregroundStyle(Color.dim).font(.caption)
                             }
                             Text(focus.flatMap(trace.value).map(degrees) ?? "—").fontWeight(.semibold).monospacedDigit()
-                        }.frame(maxWidth: compactLegend ? .infinity : nil, alignment: .leading)
-                            .accessibilityElement(children: .combine)
+                        }.fixedSize(horizontal: true, vertical: false)
+                            .frame(maxWidth: compactLegend ? .infinity : nil, alignment: .leading)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(trace.rawValue)
+                            .accessibilityValue(focus.flatMap(trace.value).map(degrees) ?? "No reading")
                     }
                     if !compactLegend, let focus {
                         Spacer(minLength: 0)
                         Text(focus.date.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(Color.dim)
                     }
-                }
+                }.accessibilityElement(children: .contain)
                 if points.isEmpty {
                     ContentUnavailableView("Waiting for readings", systemImage: "chart.xyaxis.line",
                         description: Text("DrePilot adds a sample when the heater reports a room temperature."))
                 } else {
                     plot(points, start: start, end: end, selected: focus?.date)
+                        .focusable()
+                        .focused($chartFocused)
+                        .onMoveCommand { direction in
+                            guard direction == .left || direction == .right, !data.isEmpty else { return }
+                            let current = focus.flatMap { sample in data.firstIndex(where: { $0.date == sample.date }) } ?? data.count - 1
+                            let next = min(max(current + (direction == .left ? -1 : 1), 0), data.count - 1)
+                            selection = data[next].date
+                            hoverDate = nil
+                        }
+                        .overlay {
+                            if chartFocused {
+                                RoundedRectangle(cornerRadius: 4)
+                                    .stroke(Color.accentColor, lineWidth: 2)
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
+                            }
+                        }
                 }
             }.padding(compactLegend ? 14 : 21).frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentPanel()
             HStack {
-                Note(narrow ? "Point or drag to inspect readings." : "Point or drag across the graph to inspect readings. DrePilot keeps seven days on this Mac while running.")
+                Note(narrow ? "Point, drag or use arrow keys to inspect." : "Point or drag across the graph, or focus it and use the arrow keys. DrePilot keeps seven days on this Mac while running.")
                 Spacer()
                 Button("Clear history…") { clearing = true }.disabled(model.samples.isEmpty).fixedSize()
             }
@@ -149,9 +190,12 @@ struct TemperatureHistory: View {
         } message: { Text("This removes the saved readings for this heater on this Mac. New readings will continue to appear.") }
     }
 
-    private func clockLabel(_ date: Date) -> String {
-        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-        return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+    private func labelAnchor(_ date: Date, start: Date, end: Date) -> UnitPoint {
+        let fraction = date.timeIntervalSince(start) / end.timeIntervalSince(start)
+        let margin = 32 / max(1, layout.contentWidth - 100)
+        if fraction < margin { return .topLeading }
+        if fraction > 1 - margin { return .topTrailing }
+        return .top
     }
 
     private func plot(_ points: [Vertex], start: Date, end: Date, selected: Date?) -> some View {
@@ -166,8 +210,7 @@ struct TemperatureHistory: View {
                     LineMark(x: .value("Time", p.date), y: .value(p.trace.rawValue, p.value),
                              series: .value("Series", p.key))
                         .foregroundStyle(p.trace.colour)
-                        .lineStyle(StrokeStyle(lineWidth: p.trace == .room ? 2.5 : 1.8,
-                                               dash: p.trace == .target ? [6, 4] : []))
+                        .lineStyle(p.trace.stroke)
                         .interpolationMethod(p.trace == .target ? .stepEnd : .linear)
                 }
             }
@@ -186,10 +229,16 @@ struct TemperatureHistory: View {
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: max(3, min(11, Int(layout.contentWidth / 110))))) { axis in
                 AxisGridLine().foregroundStyle(Color.secondary.opacity(0.14))
-                AxisValueLabel {
-                    if let date = axis.as(Date.self) {
-                        Text(hours == 168 ? date.formatted(.dateTime.weekday(.abbreviated).day()) :
-                                clockLabel(date))
+                if let date = axis.as(Date.self) {
+                    AxisValueLabel(anchor: labelAnchor(date, start: start, end: end),
+                                   collisionResolution: .greedy(minimumSpacing: 8)) {
+                        if hours == 168 {
+                            Text(date.formatted(.dateTime.weekday(.abbreviated).day()))
+                        } else if hours == 24 && layout.tight && Calendar.current.component(.minute, from: date) == 0 {
+                            Text(date.formatted(.dateTime.hour()))
+                        } else {
+                            Text(date.formatted(date: .omitted, time: .shortened))
+                        }
                     }
                 }
             }
@@ -210,6 +259,7 @@ struct TemperatureHistory: View {
                             }
                         }
                         .gesture(DragGesture(minimumDistance: 0).onChanged { value in
+                            chartFocused = true
                             let x = min(max(value.location.x - frame.minX, 0), frame.width)
                             selection = proxy.value(atX: x, as: Date.self)
                         })
