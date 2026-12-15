@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.7.4</string>
+	<string>1.8.0</string>
 	<key>CFBundleVersion</key>
-	<string>15</string>
+	<string>16</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>
@@ -32,5 +32,20 @@
 	<string>Independent companion for Dreo heaters. Uses Dreo Team’s MIT-licensed Open API client conventions.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>DrePilotWidgetGroup</key>
+	<string>$(DEVELOPMENT_TEAM).local.hearth.dreo.widgets</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>local.hearth.dreo.navigation</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>drepilot</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+		</dict>
+	</array>
 </dict>
 </plist>

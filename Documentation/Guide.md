@@ -40,6 +40,27 @@ Hover over the icon to see your heater’s name and status. Choose **Open Window
 
 The waves turn orange and the tooltip includes **Heating** when a recent Dreo Home reading confirms an active heating element. With **Differentiate Without Color** enabled in macOS, the icon also changes to a flame. The waves remain neutral when the element is idle or activity is unavailable. Eco can stay on while the element is idle.
 
+## Desktop and Notification Centre widgets
+
+Open the signed DrePilot app once, then search for **DrePilot** in the Mac widget gallery.
+
+- On the desktop, Control-click the wallpaper and choose **Edit Widgets**. Drag a widget to the spot you want.
+- For Notification Centre, click the date and time in the menu bar, scroll down to **Edit Widgets** and drag the widget into Notification Centre.
+
+You can use both at once. See [Apple’s widget instructions](https://support.apple.com/en-gb/guide/mac-help/mchl52be5da5/mac) for resizing and moving widgets.
+
+| Size | What it shows |
+| --- | --- |
+| Small | Room temperature, mode and Eco target or fan speed when available |
+| Medium | Room temperature beside the target, speed or mode, plus the end time of an active off timer |
+| Large | The medium layout with a 24-hour room temperature chart and the recorded low and high |
+
+Click the widget to open **Controls**. Click the chart on a large widget to open **History**. The widgets display the heater selected in DrePilot. To switch heaters, use the main window.
+
+The timestamp is the last confirmed reading. Keep DrePilot running for updates. macOS schedules widget refreshes, so a recent change may appear in the app first. The widget schedules an expired state after 30 minutes without a new reading. Check the app or the heater itself for current power and timer status.
+
+Widgets use a small shared file on this Mac containing the heater name, readings, mode, timer and a summary of local room history. The widget has no Dreo credentials or network access. Signing out clears the file and requests a widget refresh. The gallery uses sample data.
+
 ## Optional Dreo Home connection
 
 For the Atom 316S, open **Device → Connect Dreo Home…** to enable extra controls and diagnostics. This community integration uses a separate sign-in and checks that the account contains the same DR-HSH006S heater. Enter credentials only in the app. Select **Keep this extra session in Keychain** to restore it later.

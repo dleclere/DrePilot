@@ -245,6 +245,34 @@ final class ControllerTests: XCTestCase {
         XCTAssertEqual(transport.writes.count, 1)
     }
 
+    func testWidgetPublishesOnlyConfirmedDataForTheSelectedHeater() async throws {
+        let transport = FakeDreo()
+        let model = await connect(transport)
+        let first = try XCTUnwrap(model.widgetReading(at: Date()))
+        XCTAssertEqual(first.room, 19.1)
+        XCTAssertEqual(first.target, 20)
+        XCTAssertEqual(first.mode, "Eco")
+        XCTAssertNil(first.fan)
+        model.request(.mode("h3"), for: "heater-1")
+        XCTAssertEqual(model.reading?.modeName, "H3")
+        XCTAssertEqual(model.widgetReading(at: Date())?.mode, "Eco")
+        await model.finishSync()
+        let changed = try XCTUnwrap(model.widgetReading(at: Date()))
+        XCTAssertEqual(changed.mode, "H3")
+        XCTAssertNil(changed.target)
+        XCTAssertNil(model.widgetReading(at: changed.date.addingTimeInterval(46))?.room)
+        transport.fields["connected"] = false
+        await model.refresh()
+        let offline = try XCTUnwrap(model.widgetReading(at: Date()))
+        XCTAssertEqual(offline.status, .offline)
+        XCTAssertNil(offline.room)
+        XCTAssertTrue(offline.history.isEmpty)
+        model.leave()
+        XCTAssertNil(model.widgetReading(at: Date()))
+        model.startPreview()
+        XCTAssertNil(model.widgetReading(at: Date()))
+    }
+
     func testUnknownUnitsOrOfflineStateCannotSetTarget() throws {
         let device = try XCTUnwrap(Heater(["deviceType": "heater", "deviceSn": "unit-test"]))
         let data: Object = ["power_switch": true, "connected": true, "mode": "eco", "ecolevel": 21]

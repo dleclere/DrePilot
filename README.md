@@ -82,6 +82,10 @@ If you installed DrePilot in your personal Applications folder, use `~/Applicati
 
 **Quitting DrePilot does not turn off the heater.** Stay present, follow the heater manual and check the appliance if a request is unconfirmed.
 
+### Desktop and Notification Centre widgets
+
+Signed builds from 1.8.0 include small, medium and large widgets. Search for **DrePilot** in **Edit Widgets** after opening the app once. Click a widget to open Controls, or click the 24-hour chart on the large widget to open History. macOS schedules updates. The time of the last confirmed reading appears on each connected widget. [Widget setup and privacy](Documentation/Guide.md#desktop-and-notification-centre-widgets)
+
 ## Privacy and support
 
 DrePilot connects to Dreo’s services and can store session tokens in macOS Keychain. It never saves your password. Temperature history stays on your Mac and can be cleared per heater. The website demo uses simulated data.
@@ -101,6 +105,8 @@ open dist/DrePilot.app
 ```
 
 The [SwiftUI app](Sources/DrePilot) uses [ThermalCore](Sources/ThermalCore) for cloud communication, device state and history. The [product site](docs) is static and needs no build step.
+
+The default ad-hoc build can run the main app. To enable shared readings in the [WidgetKit extension](Widgets), set `SIGNING_IDENTITY` to your Developer ID Application identity when running `Scripts/build.sh`. The script uses the signing team’s macOS app group for both bundles. The extension receives no account tokens and has no network entitlement.
 
 ### Packaging for maintainers
 

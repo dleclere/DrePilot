@@ -35,11 +35,14 @@ targets:
         buildPhase: resources
     dependencies:
       - target: ThermalCore
+      - target: DrePilotWidgets
+        embed: true
+        codeSign: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: local.hearth.dreo
-        MARKETING_VERSION: 1.7.4
-        CURRENT_PROJECT_VERSION: '15'
+        MARKETING_VERSION: 1.8.0
+        CURRENT_PROJECT_VERSION: '16'
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Generated/Info.plist
         CODE_SIGN_ENTITLEMENTS: DrePilot.entitlements
@@ -48,6 +51,25 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         COMBINE_HIDPI_IMAGES: YES
         SKIP_INSTALL: NO
+  DrePilotWidgets:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: ../Widgets
+        includes: ['*.swift']
+      - ../Sources/DrePilot/WidgetShared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.hearth.dreo.widgets
+        MARKETING_VERSION: 1.8.0
+        CURRENT_PROJECT_VERSION: '16'
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: ../Widgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ../Widgets/Widget.entitlements
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
 schemes:
   DrePilot:
     build:

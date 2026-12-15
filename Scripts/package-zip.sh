@@ -19,6 +19,15 @@ ditto -x -k "$stage/$name" "$stage/check"
 copy="$stage/check/DrePilot.app"
 diff -qr "$app" "$copy"
 xcrun lipo "$copy/Contents/MacOS/DrePilot" -verify_arch arm64 x86_64
+widget="$copy/Contents/PlugIns/DrePilotWidgets.appex"
+xcrun lipo "$widget/Contents/MacOS/DrePilotWidgets" -verify_arch arm64 x86_64
+team=$(codesign -dv --verbose=4 "$copy" 2>&1 | sed -n 's/^TeamIdentifier=//p')
+for bundle in "$copy" "$widget"; do
+    group=$(plutil -extract DrePilotWidgetGroup raw -o - "$bundle/Contents/Info.plist")
+    test "$group" = "$team.local.hearth.dreo.widgets"
+    codesign -d --entitlements - --xml "$bundle" 2>/dev/null | \
+        plutil -extract 'com\.apple\.security\.application-groups.0' raw -o - - | grep -Fxq "$group"
+done
 codesign --verify --deep --strict --all-architectures --verbose=2 "$copy"
 xcrun stapler validate "$copy"
 spctl --assess --type execute --verbose=4 "$copy"

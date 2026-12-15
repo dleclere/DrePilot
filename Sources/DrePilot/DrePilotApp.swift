@@ -19,6 +19,9 @@ private let isVisualTest = CommandLine.arguments.contains { ["--check-menu", "--
     }()
     private var mainWindow: NSWindow?
     private var settingsWindow: NSWindow?
+    private var widgets: WidgetBridge?
+    private var pendingRoute: WidgetRoute?
+    private var launchComplete = false
     private lazy var menu = MenuBarItem(model: model,
         openMain: { [weak self] in self?.showMain() }, openPreferences: { [weak self] in self?.showSettings() })
 
@@ -66,7 +69,30 @@ private let isVisualTest = CommandLine.arguments.contains { ["--check-menu", "--
             LoginItem.enableForInstallation()
         }
         #endif
-        Task { await model.restore() }
+        widgets = WidgetBridge(model: model)
+        Task {
+            await model.restore()
+            widgets?.publish(model)
+            launchComplete = true
+            if let route = pendingRoute {
+                pendingRoute = nil
+                navigate(to: route)
+            }
+        }
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let url = urls.first, let route = WidgetRoute(rawValue: url.absoluteString) else { return }
+        if launchComplete { navigate(to: route) }
+        else {
+            pendingRoute = route
+            showMain()
+        }
+    }
+
+    private func navigate(to route: WidgetRoute) {
+        model.page = route == .history && model.reading != nil ? .history : .controls
+        showMain()
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -121,6 +147,7 @@ private let isVisualTest = CommandLine.arguments.contains { ["--check-menu", "--
             if alert.runModal() != .alertSecondButtonReturn { return .terminateCancel }
         }
         model.flushHistory()
+        widgets?.publish(model)
         return .terminateNow
     }
 }
