@@ -7,6 +7,7 @@ struct SignIn: View {
     @State private var email = ""
     @State private var password = ""
     @State private var remember = false
+    @State private var autoRenew = false
     @State private var route: LoginRoute = TimeZone.current.identifier.hasPrefix("Europe/") ? .europe : .automatic
     @FocusState private var focus: Field?
     private enum Field { case email, password }
@@ -44,6 +45,13 @@ struct SignIn: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .onAppear {
+            guard let hint = model.signInHint else { return }
+            email = hint.email
+            route = hint.route
+            remember = hint.remember
+            focus = email.isEmpty ? .email : .password
         }
     }
 
@@ -100,7 +108,7 @@ struct SignIn: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Connect your heater")
+            Text(model.signInHint == nil ? "Connect your heater" : "Sign in again")
                 .font(.title.weight(.semibold))
                 .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
@@ -142,6 +150,7 @@ struct SignIn: View {
                     .font(.callout)
                     .help("Saves the session token on this Mac. DrePilot never saves your password.")
                     .padding(.top, 4)
+                RenewalOption(enabled: $autoRenew)
             }
             .padding(.top, 18)
             .disabled(model.busy || model.restoring)
@@ -158,6 +167,12 @@ struct SignIn: View {
                     .foregroundStyle(Color.copper)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 12)
+            }
+
+            if model.canRetryKeychain {
+                Button("Retry Keychain") { Task { await model.restoreSavedSession() } }
+                    .disabled(model.busy || model.restoring)
+                    .padding(.top, 8)
             }
 
             Button { submit() } label: {
@@ -199,7 +214,25 @@ struct SignIn: View {
         let address = email
         let saveSession = remember
         let selectedRoute = route
+        let renew = autoRenew
         password = ""
-        Task { await model.login(email: address, password: entered, remember: saveSession, route: selectedRoute) }
+        Task { await model.login(email: address, password: entered, remember: saveSession, route: selectedRoute, autoRenew: renew) }
+    }
+}
+
+struct RenewalOption: View {
+    @Binding var enabled: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle("Renew automatically until I quit", isOn: $enabled)
+                .toggleStyle(.checkbox)
+            if enabled {
+                Text("Keeps a reusable sign-in key in memory for this connection. Quitting or signing out removes it.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .font(.callout)
     }
 }

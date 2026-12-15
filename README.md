@@ -88,7 +88,7 @@ Signed builds from 1.8.0 include small, medium and large widgets. Search for **D
 
 ## Privacy and support
 
-DrePilot connects to Dreo’s services and can store session tokens in macOS Keychain. It never saves your password. Temperature history stays on your Mac and can be cleared per heater. The website demo uses simulated data.
+DrePilot connects to Dreo’s services and can store session tokens in macOS Keychain. It never saves your password to disk. In 1.8.1, optional [automatic renewal](Documentation/Guide.md#reconnecting-and-renewing-your-session) keeps a password-equivalent key in memory until you turn renewal off, quit or sign out. Temperature history stays on your Mac and can be cleared per heater. The website demo uses simulated data.
 
 See the [user guide](Documentation/Guide.md) for pairing, troubleshooting and external sensor formats. When [reporting an issue](https://github.com/dleclere/DrePilot/issues), include the app version, macOS version and heater model. Remove account details, tokens, serial numbers and device identifiers.
 
@@ -111,6 +111,12 @@ The default ad-hoc build can run the main app. To enable shared readings in the 
 ### Packaging for maintainers
 
 For a **ZIP release**, export the Developer ID app from Xcode after notarization. Place the exported app with its stapled ticket at `dist/DrePilot.app` and run `Scripts/package-zip.sh`. It checks the version, both architectures, signature, stapled ticket and Gatekeeper assessment after extraction, then creates the SHA-256 checksum.
+
+DrePilot 1.8.1 adds **Settings → Check for Updates** to direct builds. It checks the latest stable GitHub release on demand. Installation remains manual. The release script checks the published bundle identifier and Developer ID team and tests the extracted app against the existing installation’s code signing requirement. To verify a newer build against a specific previous app, run the following command.
+
+```sh
+UPGRADE_PREVIOUS_APP="$HOME/Applications/DrePilot.app" REQUIRE_UPGRADE_VERSION_CHANGE=1 Scripts/package-zip.sh
+```
 
 For an **optional DMG**, `Scripts/package.sh` builds both architectures and verifies an extracted copy. It uses [uv](https://docs.astral.sh/uv/) to run a pinned version of dmgbuild. To sign and notarize the DMG, set `SIGNING_IDENTITY` to a Developer ID Application identity and `NOTARY_PROFILE` to an existing notarytool Keychain profile before packaging.
 

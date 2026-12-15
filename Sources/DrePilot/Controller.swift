@@ -52,7 +52,33 @@ final class Controller: ObservableObject {
     private var link: HomeLink?
     private var homeNext = Date.distantPast
     private let homeAPI: HomeAPI
-    private let homeStore = Keychain(account: "Dreo Home")
+    private let homeStore: SessionStore
+    private var homeRetryToken: Session?
+    private var homeNeedsUnlock = false
+    private var homeUnlockFailed = false
+    private var homeRenewal: RenewalLogin?
+    private var homeRenewAfter = Date.distantPast
+    private var homeLimitedUntil = Date.distantPast
+    private var renewal: RenewalLogin?
+    private var renewAfter = Date.distantPast
+    private var limitedUntil = Date.distantPast
+    private var connectionReady = true
+    private var routeRevision = 0
+    private var recoveryPending = false
+    private var retryDiscovery = false
+    private var retryUnlock = false
+    private var failures = 0
+    private var lastAddress = ""
+    private(set) var signInHint: (email: String, route: LoginRoute, remember: Bool, device: String?)?
+    @Published private(set) var canRetryKeychain = false
+    @Published private(set) var renewing = false
+    var autoRenewalEnabled: Bool { renewal != nil || homeRenewal != nil }
+
+    func disableRenewal() {
+        objectWillChange.send()
+        renewal = nil
+        homeRenewal = nil
+    }
     private let production: Bool
     private let historyDirectory: URL?
     private var ticker: Timer?
@@ -72,12 +98,14 @@ final class Controller: ObservableObject {
 
     init(service: HeaterService = Cloud(), storage: SessionStore = Keychain(),
          production: Bool = false, homeAPI: HomeAPI = HomeAPI(), historyDirectory: URL? = nil,
+         homeStore: SessionStore = Keychain(account: "Dreo Home"),
          wait: @escaping (UInt64) async -> Void = { try? await Task.sleep(nanoseconds: $0) }) {
         self.production = production
         self.historyDirectory = historyDirectory
         self.homeAPI = homeAPI
         self.service = service
         self.storage = storage
+        self.homeStore = homeStore
         self.wait = wait
         if production {
             showMenuTemperature = UserDefaults.standard.bool(forKey: "showMenu")
@@ -95,7 +123,15 @@ final class Controller: ObservableObject {
             RunLoop.main.add(timer, forMode: .common)
             ticker = timer
         }
+        await restoreSavedSession()
+    }
+
+    func restoreSavedSession() async {
+        guard !restoring, !signedIn, !busy else { return }
         let ticket = generation
+        canRetryKeychain = false
+        retryUnlock = false
+        warning = nil
         restoring = true
         defer { restoring = false }
         do {
@@ -107,30 +143,82 @@ final class Controller: ObservableObject {
             signedIn = true
             await discover()
         } catch {
-            if ticket == generation && !signedIn { warning = "Couldn’t read the saved session. You can still sign in." }
+            guard ticket == generation, !signedIn else { return }
+            retryUnlock = error as? Keychain.KeyError == .temporarilyUnavailable
+            canRetryKeychain = true
+            warning = "Couldn’t read the saved session. Unlock Keychain and try again, or sign in."
         }
     }
 
-    func login(email: String, password: String, remember: Bool, route: LoginRoute = .automatic) async {
+    func connectionInterrupted() {
+        connectionReady = false
+        guard signedIn, !demo else { return }
+        routeRevision += 1
+        pollTask?.cancel()
+        // A queued request was based on the previous connection. A request
+        // already submitted may still complete, so never dispatch it again.
+        pending.removeAll { $0.id != executing }
+        sensorGeneration += 1
+        sensorBusy = false
+        failedRead = true
+        reportedHome = nil
+        external = nil
+        lastSensor = .distantPast
+        notice = "Waiting for a connection. DrePilot will retry automatically."
+    }
+
+    func connectionRestored() async {
+        connectionReady = true
+        guard !demo else { return }
+        if retryUnlock, !signedIn { await restoreSavedSession(); return }
+        guard signedIn else { return }
+        notice = Date() < limitedUntil ? CloudError.limited.errorDescription : nil
+        if homeUnlockFailed { homeNeedsUnlock = true; homeUnlockFailed = false }
+        recoveryPending = true
+        await tick()
+    }
+
+    private func resumeWhenIdle() {
+        guard recoveryPending, !inUse, !timerInFlight, connectionReady, signedIn, !demo else { return }
+        Task { [weak self] in
+            guard let self, self.recoveryPending else { return }
+            await self.tick()
+        }
+    }
+
+    func login(email: String, password: String, remember: Bool, route: LoginRoute = .automatic, autoRenew: Bool = false) async {
         guard !inUse, !signedIn, !restoring else { return }
+        guard Date() >= limitedUntil else { notice = CloudError.limited.errorDescription; return }
         notice = nil
         warning = nil
         busy = true
+        let ticket = generation
+        let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            let token = try await service.login(email: email.trimmingCharacters(in: .whitespacesAndNewlines), password: password, route: route)
+            let token = try await service.login(email: address, password: password, route: route)
+            guard ticket == generation else { return }
+            lastAddress = address
+            renewal = autoRenew ? RenewalLogin(email: address, password: password, route: token.region == "EU" ? .europe : .automatic) : nil
+            retryUnlock = false
+            canRetryKeychain = false
             session = token
             signedIn = true
             do {
-                if remember { try storage.save(token); saved = true }
-                else { try storage.clear(); saved = false }
+                if remember { try await storage.persist(token); saved = true }
+                else { try storage.clear(); saved = false; forgetHome() }
             } catch { warning = "Couldn’t update Keychain. Check saved sessions before leaving this Mac." }
+            guard ticket == generation else { return }
             busy = false
             await discover()
-        } catch { busy = false; failure(error) }
+        } catch {
+            guard ticket == generation else { return }
+            busy = false
+            failure(error)
+        }
     }
 
     func startPreview() {
-        guard !inUse, !signedIn else { return }
+        guard !inUse, !signedIn, !restoring else { return }
         demo = true
         signedIn = true
         preview = PreviewHeater(nativeFahrenheit: true)
@@ -143,13 +231,29 @@ final class Controller: ObservableObject {
         warning = nil
     }
 
-    func leave() {
+    func leave() { endSession(expired: false) }
+
+    private func endSession(expired: Bool) {
         generation += 1
+        if !demo {
+            signInHint = expired ? (lastAddress, region == "EU" ? .europe : .automatic, saved, selected?.id) : nil
+            lastAddress = ""
+            disableRenewal()
+            renewAfter = .distantPast
+            limitedUntil = .distantPast
+            failures = 0
+            retryDiscovery = false
+            recoveryPending = false
+            canRetryKeychain = false
+            retryUnlock = false
+        }
         notice = nil
         warning = nil
         reset()
         if !demo {
-            forgetHome()
+            // A rejected Open API token says nothing about the separate Home
+            // connection. Re-match the exact heater after the next sign-in.
+            if !expired { forgetHome() }
             do { try storage.clear() }
             catch { warning = "Signed out here, but Keychain couldn’t remove the saved session." }
         }
@@ -170,18 +274,29 @@ final class Controller: ObservableObject {
     }
 
     func discover() async {
-        guard !inUse, let session else { return }
+        guard !inUse, session != nil, Date() >= limitedUntil else { return }
+        guard connectionReady else { retryDiscovery = true; connectionInterrupted(); return }
         let ticket = generation
         busy = true
+        retryDiscovery = true
         notice = nil
+        defer { resumeWhenIdle() }
         do {
-            let list = try await service.heaters(session)
+            let list = try await authenticatedRead(ticket: ticket) { try await service.heaters($0) }
             guard ticket == generation else { return }
-            devices = list
             busy = false
-            let current = list.first { $0.id == selected?.id }
+            guard connectionReady else { return }
+            retryDiscovery = false
+            failures = 0
+            failedRead = false
+            devices = list
+            let preferred = selected?.id ?? signInHint?.device
+            let current = list.first { $0.id == preferred }
+            if signInHint != nil, preferred != nil, current == nil { forgetHome() }
+            signInHint = nil
             if let first = current ?? list.first { await choose(first) }
             else {
+                nextPoll = .distantFuture
                 let pending = pendingTimer
                 reset(); selected = nil; reported = nil
                 if pending { notify("Dreo no longer lists this heater. Mac timer cancelled. Check the heater now.") }
@@ -189,13 +304,14 @@ final class Controller: ObservableObject {
         } catch {
             guard ticket == generation else { return }
             busy = false
+            guard connectionReady else { return }
             failedRead = true
             failure(error)
         }
     }
 
     func choose(_ device: Heater) async {
-        guard !busy, !syncing, !demo, devices.contains(where: { $0.id == device.id }) else { return }
+        guard !busy, !syncing, !demo, !renewing, devices.contains(where: { $0.id == device.id }) else { return }
         if localEnd != nil && selected?.id != device.id { notice = "Cancel the Mac timer before switching heaters."; return }
         generation += 1
         pollTask?.cancel()
@@ -205,21 +321,13 @@ final class Controller: ObservableObject {
         selected = device
         reported = nil
         notice = nil
-        let ticket = generation
+        homeNeedsUnlock = production && saved && link == nil && device.isAtom && UserDefaults.standard.bool(forKey: "savedHome")
         await refresh()
-        guard ticket == generation, production, saved, link == nil, device.isAtom,
-              UserDefaults.standard.bool(forKey: "savedHome") else { return }
-        do {
-            if let token = try await homeStore.restoreToken(), ticket == generation, link == nil {
-                await connectHome(savedToken: token)
-            }
-        } catch {
-            if ticket == generation && link == nil { homeError = "Couldn’t restore the Dreo Home connection. Connect again." }
-        }
     }
 
     func refresh(automatic: Bool = false) async {
         guard !inUse, let device = selected, signedIn else { return }
+        if !demo && (!connectionReady || Date() < limitedUntil) { return }
         if automatic && Date() < nextPoll { return }
         if demo {
             reported = try? preview.read()
@@ -227,43 +335,114 @@ final class Controller: ObservableObject {
             if !automatic { notice = nil }
             return
         }
-        guard let session else { return }
+        guard session != nil else { return }
         let ticket = generation
         refreshing = true
-        let task = Task { await poll(device, session, automatic: automatic, ticket: ticket) }
+        let task = Task { await poll(device, automatic: automatic, ticket: ticket) }
         pollTask = task
         await task.value
-        if ticket == generation { pollTask = nil; refreshing = false }
+        guard ticket == generation else { return }
+        pollTask = nil
+        refreshing = false
+        if !task.isCancelled && !failedRead { await restoreHomeIfNeeded(ticket: ticket) }
+        resumeWhenIdle()
     }
 
-    private func poll(_ device: Heater, _ session: Session, automatic: Bool, ticket: Int) async {
+    private func poll(_ device: Heater, automatic: Bool, ticket: Int) async {
         guard ticket == generation else { return }
         do {
-            let latest = try await service.read(device, session)
-            guard ticket == generation else { return }
+            let latest = try await authenticatedRead(ticket: ticket) { try await service.read(device, $0) }
+            guard ticket == generation, !Task.isCancelled, connectionReady else { return }
+            failures = 0
             reported = latest
             if !automatic || failedRead { notice = nil }
             failedRead = false
             nextPoll = Date().addingTimeInterval(15)
-            if let link, !automatic || Date() >= homeNext { await refreshHome(link, ticket: ticket) }
+            if let link, Date() >= homeLimitedUntil, !automatic || Date() >= homeNext { await refreshHome(link, ticket: ticket) }
         } catch {
-            guard ticket == generation else { return }
+            guard ticket == generation, !Task.isCancelled, connectionReady else { return }
             failedRead = true
             failure(error)
         }
     }
 
+    /// Confirm an authentication failure with a single read. A temporary
+    /// rejection after wake must not destroy a valid session. Never use this
+    /// helper for login, control requests or WebSocket messages.
+    private func confirmedRead<T>(ticket: Int, _ read: () async throws -> T) async throws -> T {
+        try checkConnection(ticket)
+        do { return try await read() }
+        catch CloudError.session {
+            try checkConnection(ticket)
+            await wait(450_000_000)
+            try checkConnection(ticket)
+            return try await read()
+        }
+    }
+
+    private func authenticatedRead<T>(ticket: Int, _ read: (Session) async throws -> T) async throws -> T {
+        guard let current = session else { throw CloudError.session }
+        do { return try await confirmedRead(ticket: ticket) { try await read(current) } }
+        catch CloudError.session {
+            guard let renewal else { throw CloudError.session }
+            let fresh = try await renew(renewal, home: false, ticket: ticket)
+            session = fresh
+            if saved, current.raw != fresh.raw { await persistRenewal(fresh, in: storage) }
+            try checkConnection(ticket)
+            return try await read(fresh)
+        }
+    }
+
+    private func checkConnection(_ ticket: Int) throws {
+        guard ticket == generation, connectionReady, !Task.isCancelled else { throw CancellationError() }
+    }
+
+    private func renew(_ login: RenewalLogin, home: Bool, ticket: Int) async throws -> Session {
+        try checkConnection(ticket)
+        guard !renewing, Date() >= (home ? homeRenewAfter : renewAfter) else { throw CloudError.limited }
+        let earliest = Date().addingTimeInterval(60)
+        if home { homeRenewAfter = earliest } else { renewAfter = earliest }
+        renewing = true
+        defer { renewing = false }
+        let fresh: Session
+        do {
+            if home { fresh = try await homeAPI.renew(login) }
+            else { fresh = try await service.renew(login) }
+        } catch CloudError.credentials { throw CloudError.session }
+        catch CloudError.session { throw CloudError.session }
+        catch CloudError.limited { throw CloudError.limited }
+        catch CloudError.network { throw CloudError.network }
+        catch { throw CloudError.unavailable }
+        try checkConnection(ticket)
+        guard (region == "EU") == (fresh.region == "EU") else { throw CloudError.session }
+        return fresh
+    }
+
+    private func persistRenewal(_ fresh: Session, in store: SessionStore) async {
+        let prior = busy
+        busy = true
+        defer { busy = prior }
+        do { try await store.persist(fresh) }
+        catch { warning = "Connected for now. Keychain couldn’t save the renewed session." }
+    }
+
     private func failure(_ error: Error) {
-        nextPoll = Date().addingTimeInterval(60)
-        if let e = error as? CloudError, e == .session {
+        let cloud = error as? CloudError
+        let transient = cloud == .network || cloud == .unavailable
+        let intervals: [TimeInterval] = [5, 10, 20, 40, 60]
+        nextPoll = Date().addingTimeInterval(transient ? intervals[failures] : 60)
+        if transient { failures = min(failures + 1, intervals.count - 1) }
+        if cloud == .limited { limitedUntil = nextPoll }
+        if cloud == .session {
             let pending = pendingTimer
-            leave()
+            endSession(expired: true)
             if pending {
                 warning = "Mac timer cancelled because the session expired. Check the heater now."
                 if let warning { notify(warning); notice = warning; return }
             }
         }
-        notice = (error as? CloudError)?.errorDescription ?? "Couldn’t complete this request. Refresh and try again."
+        notice = transient && signedIn ? "Can’t reach Dreo. Retrying automatically…" :
+            cloud?.errorDescription ?? "Couldn’t complete this request. Refresh and try again."
     }
 
 }
@@ -295,13 +474,13 @@ extension Controller {
     }
 
     func available(_ action: Action) -> Bool {
-        guard let reading, signedIn, !failedRead, !busy else { return false }
+        guard let reading, signedIn, !failedRead, !busy, !renewing, demo || Date() >= limitedUntil else { return false }
         if action == .power(true) && timerInFlight { return false }
         return (try? reading.change(action)) != nil
     }
 
     func canSend(_ action: HomeAction) -> Bool {
-        guard signedIn, !failedRead, !busy, let home, let reading, selected?.id == reading.device.id,
+        guard signedIn, !failedRead, !busy, !renewing, Date() >= homeLimitedUntil, let home, let reading, selected?.id == reading.device.id,
               home.permits(action, reading: reading) else { return false }
         if case .timer = action, pendingTimer { return false }
         return true
@@ -400,6 +579,7 @@ extension Controller {
             if ticket == generation {
                 executing = nil
                 syncTask = nil
+                resumeWhenIdle()
             }
         }
         while ticket == generation, let item = pending.first {
@@ -411,7 +591,7 @@ extension Controller {
             }
             executing = item.id
             do {
-                guard let selected, item.baseline.device.id == selected.id,
+                guard connectionReady, Date() >= limitedUntil, let selected, item.baseline.device.id == selected.id,
                       (0...45).contains(Date().timeIntervalSince(item.date)) else { throw CloudError.changed }
                 switch item.request {
                 case .standard(let change):
@@ -421,6 +601,17 @@ extension Controller {
                 }
             } catch {
                 guard ticket == generation else { return }
+                if error as? CloudError == .session {
+                    // A control request may have reached Dreo. Discard the
+                    // queue and revalidate using reads only, never replay it.
+                    pending = []
+                    failedRead = true
+                    await refresh()
+                    guard ticket == generation else { return }
+                    if signedIn && !failedRead { notice = CloudError.notConfirmed.errorDescription }
+                    executing = nil
+                    continue
+                }
                 let superseded = item.replaceable && pending.dropFirst().contains { $0.setting == item.setting }
                 if !superseded {
                     notice = (error as? CloudError)?.errorDescription ?? CloudError.notConfirmed.errorDescription
@@ -435,11 +626,12 @@ extension Controller {
     private func writeStandard(_ intent: Change, baseline: Reading, device: Heater, ticket: Int) async throws {
         guard let session else { throw CloudError.session }
         let action = intent.action
+        let revision = routeRevision
         var submitted = false
         do {
             if action == .power(true) || failedRead || (reported?.time.timeIntervalSinceNow ?? -60) < -45 {
                 let latest = try await service.read(device, session)
-                guard ticket == generation else { return }
+                guard ticket == generation, revision == routeRevision, connectionReady else { throw CloudError.changed }
                 reported = latest
                 failedRead = false
                 if action == .power(true) {
@@ -463,14 +655,17 @@ extension Controller {
                 reported = snapshot
                 if change.confirmed(by: snapshot) {
                     nextPoll = Date().addingTimeInterval(15)
-                    if let link, pending.count == 1 { await refreshHome(link, ticket: ticket) }
+                    if let link, pending.count == 1, connectionReady, Date() >= homeLimitedUntil {
+                        await refreshHome(link, ticket: ticket)
+                    }
                     return
                 }
                 if !snapshot.online { break }
             }
         } catch {
             guard ticket == generation else { return }
-            if error as? CloudError == .session { failure(error); return }
+            if error as? CloudError == .session { throw CloudError.session }
+            if error as? CloudError == .limited { limitedUntil = Date().addingTimeInterval(60) }
             if submitted {
                 if case CloudError.rejected = error {
                     nextPoll = Date().addingTimeInterval(2)
@@ -487,11 +682,12 @@ extension Controller {
     }
 
     private func writeHome(_ action: HomeAction, ticket: Int) async throws {
-        guard let link, let reported, !failedRead else { throw CloudError.changed }
+        guard let link, let reported, !failedRead, Date() >= homeLimitedUntil else { throw CloudError.changed }
+        let revision = routeRevision
         var submitted = false
         do {
             let current = try await homeAPI.read(link)
-            guard ticket == generation else { return }
+            guard ticket == generation, revision == routeRevision, connectionReady else { throw CloudError.changed }
             acceptHome(current)
             if current.confirms(action) { return }
             guard current.permits(action, reading: reported) else { throw CloudError.changed }
@@ -509,10 +705,11 @@ extension Controller {
             }
         } catch {
             guard ticket == generation else { return }
-            if error as? CloudError == .session { homeFailure(error) }
+            if error as? CloudError == .session { throw CloudError.session }
+            if error as? CloudError == .limited { homeFailure(error) }
             else if error as? CloudError != .changed {
                 homeError = (error as? CloudError)?.errorDescription ?? CloudError.notConfirmed.errorDescription
-                homeNext = Date().addingTimeInterval(error as? CloudError == .limited ? 60 : 2)
+                homeNext = Date().addingTimeInterval(2)
                 nextPoll = homeNext
             }
             if submitted { throw CloudError.notConfirmed }
@@ -568,6 +765,13 @@ extension Controller {
         lastWindow = .distantPast
         lastCold = .distantPast
         reportedHome = nil
+        homeNeedsUnlock = false
+        homeUnlockFailed = false
+        homeRetryToken = nil
+        homeRenewal = nil
+        homeRenewAfter = .distantPast
+        homeLimitedUntil = .distantPast
+        homeNext = .distantPast
         link = nil
         linked = false
         homeError = nil
@@ -665,12 +869,24 @@ extension Controller {
 
     func tick(now: Date = Date()) async {
         guard signedIn else { return }
+        if !demo, !connectionReady {
+            if let end = localEnd, now.timeIntervalSince(end) >= 60 {
+                localEnd = nil
+                notify("Mac timer missed its deadline. Check the heater now.")
+            }
+            return
+        }
         if !demo, let sensor, !sensorBusy, now.timeIntervalSince(lastSensor) >= 60 {
             if now.timeIntervalSince(lastSensor) > 125 { external = nil }
             let ticket = sensorGeneration
             Task { if ticket == sensorGeneration { await updateSensor(sensor) } }
         }
-        guard !inUse else { return }
+        guard !inUse, !timerInFlight else { return }
+        if recoveryPending {
+            recoveryPending = false
+            nextPoll = .distantPast
+            homeNext = .distantPast
+        }
         if demo, let end = reportedHome?.offDate, end <= now {
             reported = try? preview.read()
             await send(.power(false), for: "preview")
@@ -700,12 +916,54 @@ extension Controller {
             } else { notify("Mac timer could not confirm power off. Check the heater now.") }
             return
         }
-        await refresh(automatic: true)
+        guard demo || now >= nextPoll else { return }
+        if retryDiscovery || (!demo && selected == nil && devices.isEmpty && nextPoll == .distantPast) {
+            await discover()
+        } else { await refresh(automatic: true) }
     }
 }
 
 extension Controller {
     var canRememberHome: Bool { saved && production && !demo }
+
+    private func restoreHomeIfNeeded(ticket: Int) async {
+        guard link == nil, !inUse, !demo, connectionReady, Date() >= homeLimitedUntil else { return }
+        if homeNeedsUnlock {
+            guard production, saved, selected?.isAtom == true else { return }
+            homeNeedsUnlock = false
+            busy = true
+            defer { if ticket == generation { busy = false } }
+            do {
+                let prior = try await homeStore.restoreToken()
+                guard ticket == generation else { return }
+                homeRetryToken = prior
+            } catch {
+                guard ticket == generation else { return }
+                homeUnlockFailed = error as? Keychain.KeyError == .temporarilyUnavailable
+                homeError = "Couldn’t read the Dreo Home session. Unlock Keychain or reconnect."
+            }
+        }
+        if let token = homeRetryToken, Date() >= homeNext, ticket == generation, connectionReady {
+            await connectHome(savedToken: token)
+        }
+    }
+
+    private func readHome(_ matched: HomeLink, ticket: Int) async throws -> HomeState {
+        do { return try await confirmedRead(ticket: ticket) { try await homeAPI.read(matched) } }
+        catch CloudError.session {
+            guard let homeRenewal, let selected else { throw CloudError.session }
+            let token = try await renew(homeRenewal, home: true, ticket: ticket)
+            // Validate account membership again before accepting any state.
+            let replacement = try await homeAPI.match(selected, session: token)
+            try checkConnection(ticket)
+            link = replacement
+            if canRememberHome, UserDefaults.standard.bool(forKey: "savedHome") {
+                await persistRenewal(token, in: homeStore)
+            }
+            try checkConnection(ticket)
+            return try await homeAPI.read(replacement)
+        }
+    }
 
     private func forgetHome() {
         guard production, !demo, UserDefaults.standard.bool(forKey: "savedHome") else { return }
@@ -718,18 +976,22 @@ extension Controller {
     func disconnectHome() {
         guard !inUse, !demo else { return }
         forgetHome()
+        homeRetryToken = nil
+        homeRenewal = nil
+        homeNeedsUnlock = false
+        homeUnlockFailed = false
         link = nil
         reportedHome = nil
         linked = false
         homeError = nil
     }
 
-    func connectHome(email: String = "", password: String = "", remember: Bool = false, savedToken: Session? = nil) async {
-        guard signedIn, !inUse, !demo, let device = selected, device.model.uppercased() == "DR-HSH006S" else { return }
+    func connectHome(email: String = "", password: String = "", remember: Bool = false, autoRenew: Bool = false, savedToken: Session? = nil) async {
+        guard signedIn, !inUse, !demo, connectionReady, Date() >= homeLimitedUntil, let device = selected, device.model.uppercased() == "DR-HSH006S" else { return }
         let ticket = generation
         busy = true
         homeError = nil
-        defer { if ticket == generation { busy = false } }
+        defer { if ticket == generation { busy = false; resumeWhenIdle() } }
         do {
             let token: Session
             if let savedToken { token = savedToken }
@@ -738,25 +1000,33 @@ extension Controller {
                                                 password: password, region: region)
             }
             guard ticket == generation else { return }
-            let matched = try await homeAPI.match(device, session: token)
-            guard ticket == generation else { return }
-            let snapshot = try await homeAPI.read(matched)
-            guard ticket == generation else { return }
+            homeRetryToken = token
+            let matched = try await confirmedRead(ticket: ticket) { try await homeAPI.match(device, session: token) }
+            try checkConnection(ticket)
+            let snapshot = try await readHome(matched, ticket: ticket)
+            try checkConnection(ticket)
+            homeRetryToken = nil
+            homeNeedsUnlock = false
+            homeUnlockFailed = false
             link = matched
             linked = true
             acceptHome(snapshot)
             if savedToken == nil {
-                forgetHome()
+                let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+                homeRenewal = autoRenew ? RenewalLogin(email: address, password: password, route: region == "EU" ? .europe : .automatic) : nil
                 if remember && canRememberHome {
                     do {
-                        try homeStore.save(token)
+                        try await homeStore.persist(token)
                         UserDefaults.standard.set(true, forKey: "savedHome")
                     } catch { warning = "Extra controls connected for this session only. Couldn’t update Keychain." }
-                }
+                } else { forgetHome() }
             }
         } catch {
             guard ticket == generation else { return }
+            if savedToken == nil { homeRetryToken = nil }
+            guard connectionReady else { homeError = "Waiting for a connection."; return }
             if error as? CloudError == .incompatible {
+                homeRetryToken = nil
                 homeError = "This account didn’t list the same Atom 316S. Check the account in Dreo Home."
             } else { homeFailure(error) }
         }
@@ -781,9 +1051,13 @@ extension Controller {
 
     private func homeFailure(_ error: Error) {
         homeNext = Date().addingTimeInterval(60)
+        if error as? CloudError == .limited { homeLimitedUntil = homeNext }
         homeError = (error as? CloudError)?.errorDescription ?? "Extra controls couldn’t reach Dreo Home."
         reportedHome = nil
-        if error as? CloudError == .session {
+        if error as? CloudError == .session || error as? CloudError == .incompatible {
+            homeError = "Reconnect Dreo Home in Device to restore extra controls."
+            homeRenewal = nil
+            homeRetryToken = nil
             link = nil
             linked = false
             forgetHome()
@@ -792,9 +1066,12 @@ extension Controller {
 
     private func refreshHome(_ matched: HomeLink, ticket: Int) async {
         do {
-            let state = try await homeAPI.read(matched)
-            if ticket == generation { acceptHome(state) }
-        } catch { if ticket == generation { homeFailure(error) } }
+            let state = try await readHome(matched, ticket: ticket)
+            try checkConnection(ticket)
+            acceptHome(state)
+        } catch {
+            if ticket == generation, !Task.isCancelled, connectionReady { homeFailure(error) }
+        }
     }
 
 }

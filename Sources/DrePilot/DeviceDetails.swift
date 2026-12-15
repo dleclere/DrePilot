@@ -110,6 +110,7 @@ private struct HomeSignIn: View {
     @State private var email = ""
     @State private var password = ""
     @State private var remember = false
+    @State private var autoRenew = false
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
             Label("Connect Dreo Home", systemImage: "link").font(.title2.bold())
@@ -119,6 +120,7 @@ private struct HomeSignIn: View {
             if model.canRememberHome {
                 Toggle("Keep this extra session in Keychain", isOn: $remember)
             }
+            RenewalOption(enabled: $autoRenew)
             Note("The password goes through Dreo’s sign-in protocol and is never saved. Connecting only reads device details.")
             if let error = model.homeError { Text(error).foregroundStyle(Color.copper) }
             HStack {
@@ -129,7 +131,7 @@ private struct HomeSignIn: View {
                     let value = password
                     password = ""
                     Task {
-                        await model.connectHome(email: email, password: value, remember: remember)
+                        await model.connectHome(email: email, password: value, remember: remember, autoRenew: autoRenew)
                         if model.linked { dismiss() }
                     }
                 }.keyboardShortcut(.defaultAction).disabled(!email.contains("@") || password.isEmpty || model.inUse)

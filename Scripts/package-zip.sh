@@ -18,6 +18,16 @@ ditto -c -k --sequesterRsrc --keepParent "$app" "$stage/$name"
 ditto -x -k "$stage/$name" "$stage/check"
 copy="$stage/check/DrePilot.app"
 diff -qr "$app" "$copy"
+# Check the actual archived app against the published identity and installed
+# copies. Set UPGRADE_PREVIOUS_APP to compare a specific release instead.
+upgrade_args=("$copy")
+if [[ -n "${UPGRADE_PREVIOUS_APP:-}" ]]; then
+    upgrade_args+=(--previous "$UPGRADE_PREVIOUS_APP")
+fi
+if [[ "${REQUIRE_UPGRADE_VERSION_CHANGE:-0}" == 1 ]]; then
+    upgrade_args+=(--require-version-change)
+fi
+Scripts/verify-upgrade.sh "${upgrade_args[@]}"
 xcrun lipo "$copy/Contents/MacOS/DrePilot" -verify_arch arm64 x86_64
 widget="$copy/Contents/PlugIns/DrePilotWidgets.appex"
 xcrun lipo "$widget/Contents/MacOS/DrePilotWidgets" -verify_arch arm64 x86_64

@@ -41,7 +41,8 @@ extension Controller {
             if restoring { return "Restoring your session…" }
             return busy ? "Signing in…" : "Sign in to see your heater."
         }
-        if failedRead { return "Reading unavailable" }
+        if renewing { return "Renewing session…" }
+        if failedRead { return refreshing || busy ? "Reconnecting…" : "Reading unavailable" }
         guard let r = reading else { return inUse ? "Finding your heater…" : "No heater selected" }
         if !r.online { return "Offline" }
         if !demo && !(0...45).contains(now.timeIntervalSince(r.time)) { return "Reading out of date" }
@@ -102,7 +103,7 @@ struct HeaterMenu: View {
             }
             Divider()
             HStack {
-                Button("Open Window", action: openMain).buttonStyle(.borderless)
+                Button(model.signInHint != nil && !model.signedIn ? "Sign In Again…" : "Open Window", action: openMain).buttonStyle(.borderless)
                     .fontWeight(.semibold)
                 Spacer()
                 Button("Quit") { NSApp.terminate(nil) }.buttonStyle(.borderless)

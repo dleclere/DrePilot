@@ -27,7 +27,8 @@ struct Dashboard: View {
                         Text(model.inUse ? "Checking Dreo Home…" : model.notice == nil ? "No paired heaters found" : "Can’t load your heater")
                             .font(.system(size: 22, weight: .semibold))
                         if !model.inUse {
-                            Text("Pair your heater in Dreo Home and check that you’re using the same account.")
+                            Text(model.failedRead ? "DrePilot will try again automatically." :
+                                "Pair your heater in Dreo Home and check that you’re using the same account.")
                                 .foregroundStyle(Color.dim)
                             Button("Find heaters again") { Task { await model.discover() } }.controlSize(.large)
                         }

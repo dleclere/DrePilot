@@ -5,6 +5,11 @@ import SwiftUI
 struct MacSettings: View {
     @ObservedObject var model: Controller
     @State private var confirmingSignOut = false
+    #if SWIFT_PACKAGE
+    @State private var checking = false
+    @State private var releaseResult: ReleaseCheck.Result?
+    @State private var releaseFailed = false
+    #endif
     let dismiss: () -> Void
 
     var body: some View {
@@ -15,12 +20,44 @@ struct MacSettings: View {
                     .disabled(model.demo)
                 Toggle("Warm dial glow when powered on", isOn: $model.glow)
             }
+            #if SWIFT_PACKAGE
+            Section("Updates") {
+                LabeledContent("DrePilot " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")) {
+                    Button("Check for Updates") { checkForUpdates() }
+                        .disabled(checking)
+                        .accessibilityHint("Checks the official DrePilot releases on GitHub")
+                }
+                if checking {
+                    ProgressView("Checking for updates…")
+                        .controlSize(.small)
+                } else if let releaseResult {
+                    switch releaseResult {
+                    case .current(let version):
+                        Text("DrePilot \(version.description) is up to date.")
+                    case .available(let version, let url):
+                        Text("DrePilot \(version.description) is available.")
+                        Link("Open Official Release", destination: url)
+                        Text("Download the ZIP and open it. Quit DrePilot, then replace the app in Applications with the signed copy.")
+                            .font(.callout).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } else if releaseFailed {
+                    Text("Couldn’t check for updates. Check your connection and try again.")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            #endif
             if model.signedIn && !model.demo {
                 Section("Account") {
                     LabeledContent("Dreo region", value: model.region)
                     LabeledContent("Heater", value: model.selected?.name ?? "No heater selected")
+                    if model.autoRenewalEnabled {
+                        Button("Turn Off Automatic Renewal") { model.disableRenewal() }
+                            .disabled(model.inUse)
+                    }
                     Button("Sign Out…") { confirmingSignOut = true }
-                        .disabled(model.busy || model.syncing)
+                        .disabled(model.busy || model.syncing || model.renewing)
                 }
             } else {
                 Text(model.demo
@@ -31,12 +68,12 @@ struct MacSettings: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 440, height: model.signedIn && !model.demo ? 342 : 250)
+        .frame(width: 440, height: settingsHeight)
         .alert(model.pendingTimer ? "Cancel the Mac timer and sign out?" : "Sign out of DrePilot?",
                isPresented: $confirmingSignOut) {
             Button("Cancel", role: .cancel) {}
             Button(model.pendingTimer ? "Cancel Timer and Sign Out" : "Sign Out", role: .destructive) {
-                guard model.signedIn, !model.demo, !model.busy, !model.syncing else { return }
+                guard model.signedIn, !model.demo, !model.busy, !model.syncing, !model.renewing else { return }
                 model.leave()
                 dismiss()
             }
@@ -44,4 +81,33 @@ struct MacSettings: View {
             Text("The heater will keep its current settings.")
         }
     }
+
+    private var settingsHeight: CGFloat {
+        #if SWIFT_PACKAGE
+        return model.signedIn && !model.demo ? 472 : 344
+        #else
+        return model.signedIn && !model.demo ? 342 : 250
+        #endif
+    }
+
+    #if SWIFT_PACKAGE
+    private func checkForUpdates() {
+        guard !checking else { return }
+        releaseResult = nil
+        releaseFailed = false
+        guard let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else {
+            releaseFailed = true
+            return
+        }
+        checking = true
+        Task { @MainActor in
+            defer { checking = false }
+            do {
+                releaseResult = try await ReleaseCheck.check(current: current)
+            } catch {
+                releaseFailed = true
+            }
+        }
+    }
+    #endif
 }

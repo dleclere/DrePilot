@@ -19,6 +19,7 @@ private let isVisualTest = CommandLine.arguments.contains { ["--check-menu", "--
     }()
     private var mainWindow: NSWindow?
     private var settingsWindow: NSWindow?
+    private var connection: ConnectionMonitor?
     private var widgets: WidgetBridge?
     private var pendingRoute: WidgetRoute?
     private var launchComplete = false
@@ -69,6 +70,7 @@ private let isVisualTest = CommandLine.arguments.contains { ["--check-menu", "--
             LoginItem.enableForInstallation()
         }
         #endif
+        connection = ConnectionMonitor(model)
         widgets = WidgetBridge(model: model)
         Task {
             await model.restore()

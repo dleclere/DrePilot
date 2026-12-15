@@ -1,7 +1,6 @@
 // Optional Dreo Home support based on pydreo-community 1.14.0 (MIT).
 // The separate account must list the exact heater chosen in the Open API.
 import Foundation
-import CryptoKit
 
 public enum HomeAction: Equatable {
     case fan(Int), offset(Int), window(Bool), timer(Int)
@@ -152,11 +151,14 @@ public struct HomeAPI {
         let result: (Data, Int)
         do { result = try await transport.send(req) } catch { throw CloudError.network }
         let (data, status) = result
+        if status == 403 && session != nil { throw CloudError.rejected(403) }
         if status == 401 || status == 403 { throw session == nil ? CloudError.credentials : CloudError.session }
         if status == 429 { throw CloudError.limited }
         guard status == 200 else { throw session == nil ? CloudError.loginStatus(status) : CloudError.unavailable }
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? Object,
               let code = obj["code"] as? Int else { throw CloudError.badData }
+        if code == 429 { throw CloudError.limited }
+        if code == 403 && session != nil { throw CloudError.rejected(403) }
         if code == 401 || code == 403 || code == 100021 { throw session == nil ? CloudError.credentials : CloudError.session }
         guard code == 0 else { throw session == nil ? CloudError.loginDeclined(code) : CloudError.rejected(code) }
         guard let payload = obj["data"] as? Object else { throw CloudError.badData }
@@ -165,9 +167,13 @@ public struct HomeAPI {
 
     public func login(email: String, password: String, region: String) async throws -> Session {
         guard ["EU", "US", "NA"].contains(region), !email.isEmpty, !password.isEmpty else { throw CloudError.credentials }
-        let digest = Insecure.MD5.hash(data: Data(password.utf8)).map { String(format: "%02x", $0) }.joined()
+        return try await renew(RenewalLogin(email: email, password: password, route: region == "EU" ? .europe : .automatic))
+    }
+
+    public func renew(_ login: RenewalLogin) async throws -> Session {
+        let region = login.route == .europe ? "EU" : "US"
         var body = CommunityRegistration.fields
-        body.merge(["email": email, "password": digest, "grant_type": "email-password", "encrypt": "ciphertext",
+        body.merge(["email": login.email, "password": login.digest, "grant_type": "email-password", "encrypt": "ciphertext",
                     "scope": "all", "acceptLanguage": "en"]) { _, new in new }
         let result = try await request("oauth/login", region: region, body: body)
         guard let value = result["access_token"] as? String, let reported = result["region"] as? String,

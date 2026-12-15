@@ -17,6 +17,7 @@ public enum CloudError: LocalizedError, Equatable {
         case .unavailable: return "Dreo’s service is unavailable. Try again later."
         case .limited: return "Dreo asked us to slow down. Wait a minute before refreshing."
         case .badData: return "Dreo returned an unfamiliar device response. Refresh to try again."
+        case .rejected(403): return "Dreo denied access. Check your account and sign in again if needed."
         case .rejected(let code): return "Dreo declined the request (code \(code)). Check the heater in Dreo Home."
         case .network: return "Can’t reach Dreo. Check your internet connection and refresh."
         case .incompatible: return "This control is unavailable with the current heater settings."
@@ -65,11 +66,32 @@ final class HTTPS: NSObject, URLSessionTaskDelegate {
     }
 }
 
+/// The digest required by Dreo is password-equivalent. Only keep this in RAM,
+/// for one explicitly opted-in connection. Never serialize it or put it in Session.
+public struct RenewalLogin: CustomStringConvertible, CustomReflectable {
+    let email: String
+    let digest: String
+    let route: LoginRoute
+    public var description: String { "<private>" }
+    public var customMirror: Mirror { Mirror(self, children: [:]) }
+
+    public init(email: String, password: String, route: LoginRoute) {
+        self.email = email
+        self.route = route
+        digest = Insecure.MD5.hash(data: Data(password.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
 public protocol HeaterService {
+    func renew(_ login: RenewalLogin) async throws -> Session
     func login(email: String, password: String, route: LoginRoute) async throws -> Session
     func heaters(_ session: Session) async throws -> [Heater]
     func read(_ device: Heater, _ session: Session) async throws -> Reading
     func write(_ change: Change, to device: Heater, session: Session) async throws
+}
+
+public extension HeaterService {
+    func renew(_ login: RenewalLogin) async throws -> Session { throw CloudError.session }
 }
 
 public struct Cloud: HeaterService {
@@ -110,7 +132,8 @@ public struct Cloud: HeaterService {
             }
         }
         switch status {
-        case 401, 403: throw CloudError.session
+        case 401: throw CloudError.session
+        case 403: throw CloudError.rejected(403)
         case 429: throw CloudError.limited
         case 404, 410: throw CloudError.rejected(status)
         case 200: break
@@ -118,19 +141,22 @@ public struct Cloud: HeaterService {
         }
         guard let json = try? JSONSerialization.jsonObject(with: data) as? Object,
               let code = json["code"] as? Int else { throw session == nil ? CloudError.loginData : CloudError.badData }
-        if code == 401 || code == 403 { throw session == nil ? CloudError.credentials : CloudError.session }
+        if code == 401 || code == 100021 { throw session == nil ? CloudError.credentials : CloudError.session }
+        if code == 403 { throw session == nil ? CloudError.credentials : CloudError.rejected(403) }
         if code == 429 { throw CloudError.limited }
-        if session == nil && code == 100021 { throw CloudError.credentials }
         guard code == 0 else { throw session == nil ? CloudError.loginDeclined(code) : CloudError.rejected(code) }
         return json["data"] ?? NSNull()
     }
 
     public func login(email: String, password: String, route: LoginRoute = .automatic) async throws -> Session {
-        // Dreo's Open API expects this digest inside a TLS-protected JSON body.
-        let hash = Insecure.MD5.hash(data: Data(password.utf8)).map { String(format: "%02x", $0) }.joined()
+        try await renew(RenewalLogin(email: email, password: password, route: route))
+    }
+
+    public func renew(_ login: RenewalLogin) async throws -> Session {
+        let route = login.route
         let result = try await request("oauth/login", route: route, body: [
             "client_id": OpenAPI.clientID, "client_secret": OpenAPI.clientSecret,
-            "grant_type": "openapi", "scope": "all", "email": email, "password": hash])
+            "grant_type": "openapi", "scope": "all", "email": login.email, "password": login.digest])
         guard let obj = result as? Object, let token = (obj["access_token"] ?? obj["token"]) as? String
         else { throw CloudError.loginData }
         // A server-supplied region always wins. Preserve the route for untagged

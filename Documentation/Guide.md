@@ -12,6 +12,18 @@ DrePilot is an independent Mac app for controlling a Dreo heater through Dreo’
 
 To restore your session on the next launch, select **Keep me signed in using Keychain**. You can also enable **Settings → Open DrePilot at login**. Live readings and alerts require DrePilot to be running and the Mac to be awake and online.
 
+### Reconnecting and renewing your session
+
+DrePilot 1.8.1 checks for fresh readings when your Mac wakes or switches networks. While disconnected, the menu bar hides the temperature and heating indicator. The app retries discovery if it could not find your heater at launch. It checks both connections again without replaying your last command. Check the reported settings before repeating a change.
+
+**Renew automatically until I quit** is optional and off by default. Choose it separately when signing in to DrePilot and when connecting Dreo Home. If Dreo rejects a read twice, the app can sign in again using a reusable password-derived key held in memory. This key is as sensitive as a password. It is never written to disk by DrePilot. Use **Settings → Turn Off Automatic Renewal** to discard both keys. Quitting or signing out also discards them.
+
+**Keep me signed in using Keychain** saves only a session token. After a restart, DrePilot can use a saved token until Dreo rejects it. Choose **Sign In Again…** in the menu bar when prompted. If just the extra controls expire, go to **Device → Connect Dreo Home…**. If your login keychain was locked, unlock it and choose **Retry Keychain** on the sign-in screen.
+
+### Checking for signed updates
+
+In direct downloads from 1.8.1, open **Settings → Check for Updates** to check the latest public GitHub release. This check runs only when you request it and sends no heater or Dreo account details. If an update is available, open the release, download and expand the ZIP, quit DrePilot, and replace the existing app in the same Applications folder. Check for a running Mac timer before quitting. The Mac App Store handles updates for its own builds.
+
 ## Get around the Mac app
 
 DrePilot follows your Mac’s Light, Dark or Auto appearance. On macOS 26 and later, the toolbar and action buttons use Liquid Glass. Earlier supported versions use standard Mac controls.
