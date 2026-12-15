@@ -5,7 +5,7 @@ DrePilot is an independent Mac app for controlling a Dreo heater through Dreo’
 ## Get started
 
 1. Pair your heater with Dreo Home on your phone.
-2. Launch DrePilot, click the heat waves in the menu bar and choose **Open Window**. Sign in with the same Dreo email and password. For a UK or EU account, choose **Europe (UK / EU)**. **Automatic** starts with the US service.
+2. Launch DrePilot. In 1.8.3, right-click or Control-click the heat waves in the menu bar and choose **Advanced Controls**. Click **Sign In** in the quick panel when signed out, or sign in from the full window. In older versions, click the icon and choose **Open Window** or **Open DrePilot**. Use the same Dreo email and password. For a UK or EU account, choose **Europe (UK / EU)**. **Automatic** starts with the US service.
 3. If you have more than one heater, choose **Heaters** beside the connection status and select a device. Use **Find heaters** if yours is missing.
 
 **Try offline preview** lets you explore with simulated readings and controls. It cannot operate a heater.
@@ -18,7 +18,7 @@ DrePilot 1.8.1 checks for fresh readings when your Mac wakes or switches network
 
 **Renew automatically until I quit** is optional and off by default. Choose it separately when signing in to DrePilot and when connecting Dreo Home. If Dreo rejects a read twice, the app can sign in again using a reusable password-derived key held in memory. This key is as sensitive as a password. It is never written to disk by DrePilot. Use **Settings → Turn Off Automatic Renewal** to discard both keys. Quitting or signing out also discards them.
 
-**Keep me signed in using Keychain** saves only a session token. After a restart, DrePilot can use a saved token until Dreo rejects it. Choose **Sign In Again…** in the menu bar when prompted. If just the extra controls expire, go to **Device → Connect Dreo Home…**. If your login keychain was locked, unlock it and choose **Retry Keychain** on the sign-in screen.
+**Keep me signed in using Keychain** saves only a session token. After a restart, DrePilot can use a saved token until Dreo rejects it. When prompted, click **Sign In** in the quick panel or open **Advanced Controls** to sign in. If just the extra controls expire, go to **Device → Connect Dreo Home…**. If your login keychain was locked, unlock it and choose **Retry Keychain** on the sign-in screen.
 
 ### Checking for signed updates
 
@@ -30,7 +30,7 @@ DrePilot follows your Mac’s Light, Dark or Auto appearance. On macOS 26 and la
 
 Choose a page in the toolbar, or use the page menu when the window is narrow. Press **⌘1** for Controls, **⌘2** for History, **⌘3** for Timer & alerts or **⌘4** for Device. **⌘R** refreshes the heater. **⌘W** closes the window and leaves DrePilot running in the menu bar.
 
-Click the gear in the menu bar panel or the window toolbar, or press **⌘,** to open **Settings**. You can change login and display preferences here. When connected, choose **Sign Out…** in Settings to leave your account. Signing out cancels any Mac timer.
+Right-click or Control-click the menu bar icon and choose **Settings…**, click the gear in the window toolbar, or press **⌘,** to open **Settings**. You can change login and display preferences here. When connected, choose **Sign Out…** in Settings to leave your account. Signing out cancels any Mac timer.
 
 In the offline preview, choose **Exit Preview** at the bottom of the main window to return to sign-in. Preview changes are temporary.
 
@@ -44,11 +44,11 @@ Changes appear immediately while DrePilot syncs. If Dreo does not confirm a chan
 
 ## Use the menu bar
 
-Click the heat waves in the macOS menu bar for the selected heater’s room temperature, mode and any active off timer. **Turn off** sends a request immediately. **Turn on…** asks for confirmation.
+Click the heat waves in the macOS menu bar for the quick panel with the selected heater’s room temperature, mode and any active off timer. Use the switch next to the heater name to change power. Switching off sends a request immediately. Switching on asks for confirmation.
 
 While the heater is on, choose a mode directly below the room temperature. The Atom 316S offers **Eco**, **H1**, **H2**, **H3** and **Fan**. In Eco, use **−** and **+** to adjust the target. In Fan, choose **F1**, **F2** or **F3** if Dreo Home reports fan speed support. The panel stays open as you switch modes. If Dreo doesn’t confirm a change, the previous reported mode returns and the panel shows a warning.
 
-Hover over the icon to see your heater’s name and status. Choose **Open Window** for the full controls or **Quit** to exit. Closing the window leaves the menu bar app running. To show the room temperature to the left of the icon, enable **Settings → Show room temperature in menu bar**.
+Hover over the icon to see your heater’s name and status. Right-click or Control-click the icon for **Advanced Controls**, **Refresh**, **Settings…** and **Quit DrePilot**. **Advanced Controls** opens the full window. Closing the window leaves the menu bar app running. To show the room temperature to the left of the icon, enable **Settings → Show room temperature in menu bar**.
 
 The waves turn orange and the tooltip includes **Heating** when a recent Dreo Home reading confirms an active heating element. With **Differentiate Without Color** enabled in macOS, the icon also changes to a flame. The waves remain neutral when the element is idle or activity is unavailable. Eco can stay on while the element is idle.
 

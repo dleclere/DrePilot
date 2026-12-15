@@ -60,144 +60,140 @@ extension Controller {
 }
 
 struct HeaterMenu: View {
+    static let width: CGFloat = 308
     @ObservedObject var model: Controller
-    let openMain: () -> Void
-    let openPreferences: () -> Void
+    let signIn: () -> Void
+    let close: () -> Void
+    let resize: (CGSize) -> Void
     @State private var confirmID: String?
     @AccessibilityFocusState private var confirmationFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Label(model.selected?.name ?? "Heater controls", systemImage: "heater.vertical")
-                    .font(.headline).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 4)
-                if model.selected != nil {
-                    Button {
-                        Task { await model.refresh() }
-                    } label: {
-                        Image(systemName: "arrow.clockwise").frame(width: 24, height: 24)
-                    }.buttonStyle(.borderless).disabled(model.inUse)
-                        .help("Refresh heater (⌘R)").accessibilityLabel("Refresh heater")
-                        .keyboardShortcut("r")
+        VStack(alignment: .leading, spacing: 9) {
+            if let reading = model.reading {
+                header(reading)
+                if reading.on == true, !reading.device.modes.isEmpty {
+                    Divider()
+                    modePicker(reading, modes: reading.device.modes)
                 }
-                Button(action: openPreferences) {
-                    Image(systemName: "gearshape").frame(width: 24, height: 24)
-                }.buttonStyle(.borderless).help("Settings (⌘,)").accessibilityLabel("Settings")
-                    .keyboardShortcut(",")
-            }
-            if let r = model.reading {
-                details(r)
+                if reading.canSetTarget, !model.failedRead, reading.online, let target = reading.preciseTarget {
+                    HStack(spacing: 6) {
+                        Text("Target")
+                        Spacer()
+                        step(-1, reading)
+                        Text(degrees(target)).fontWeight(.medium).monospacedDigit()
+                            .frame(minWidth: 55)
+                            .accessibilityLabel("Target \(degrees(target))")
+                        step(1, reading)
+                    }
+                } else if reading.on == true, reading.fanOnly, let home = model.home, home.hasFan, let speed = home.fan {
+                    HStack {
+                        Text("Fan speed")
+                        Spacer()
+                        QuickSegments("Fan speed", titles: ["F1", "F2", "F3"], selected: speed - 1) { index in
+                            model.requestHome(.fan(index + 1), for: reading.device.id)
+                        }
+                            .disabled(!(1...3).contains { model.canSend(.fan($0)) })
+                            .frame(width: 156)
+                    }
+                }
                 if let end = model.localEnd ?? model.home?.offDate, end > Date() {
                     Label("Off at " + end.formatted(date: .omitted, time: .shortened), systemImage: "moon.stars")
+                        .font(.callout).foregroundStyle(.secondary)
                 }
-                if model.syncing && !model.changingPower {
-                    Label("Syncing changes…", systemImage: "arrow.triangle.2.circlepath").foregroundStyle(Color.copper)
+                if confirmID == reading.device.id, model.available(.power(true)) {
+                    confirmation(reading)
                 }
             } else {
-                Note(model.menuStatus)
+                HStack {
+                    Text(model.selected?.name ?? "Heater controls").font(.headline)
+                    Spacer()
+                    if !model.signedIn && !model.busy && !model.restoring {
+                        Button("Sign In", action: signIn)
+                    }
+                }
+                if model.notice == nil && model.warning == nil { Note(model.menuStatus) }
             }
             if let message = model.notice ?? model.warning ?? model.event {
                 Text(message).font(.callout).foregroundStyle(Color.copper).fixedSize(horizontal: false, vertical: true)
             }
-            Divider()
-            HStack {
-                Button(model.signInHint != nil && !model.signedIn ? "Sign In Again…" : "Open Window", action: openMain).buttonStyle(.borderless)
-                    .fontWeight(.semibold)
-                Spacer()
-                Button("Quit") { NSApp.terminate(nil) }.buttonStyle(.borderless)
-                    .keyboardShortcut("q").help("Quit DrePilot (⌘Q)").accessibilityLabel("Quit DrePilot")
-            }
         }
-        .padding(18).frame(width: 310).fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 14).padding(.top, 9).padding(.bottom, 11)
+        .frame(width: Self.width).fixedSize(horizontal: true, vertical: true)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { resize($0) }
         .onAppear { Task { await model.tick() } }
-        .onDisappear { confirmID = nil }
+        .onExitCommand { if confirmID != nil { confirmID = nil } else { close() } }
         .onChange(of: model.selected?.id) { _, _ in confirmID = nil }
         .onChange(of: model.available(.power(true))) { _, enabled in if !enabled { confirmID = nil } }
     }
 
-    @ViewBuilder private func details(_ r: Reading) -> some View {
-        let room = model.currentRoom(at: Date())
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
-                if model.menuHeating(at: Date()) {
-                    Image(systemName: "flame.fill").foregroundStyle(Color.copper).accessibilityHidden(true)
-                }
-                Text(model.menuStatus).font(.callout.weight(.medium))
-                    .fixedSize(horizontal: false, vertical: true)
-                if r.locked || model.changingLock {
-                    Image(systemName: "lock.fill").accessibilityLabel("Child lock")
-                }
-                Spacer(minLength: 0)
-                if model.demo {
-                    Text("Preview").font(.caption.weight(.semibold)).foregroundStyle(Color.copper)
-                }
+    @ViewBuilder private func header(_ reading: Reading) -> some View {
+        let now = Date()
+        let room = model.currentRoom(at: now)
+        let heating = model.menuHeating(at: now)
+        let status = model.menuStatus
+        HStack(spacing: 6) {
+            Text(reading.device.name).font(.headline).lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+            if reading.locked || model.changingLock {
+                Image(systemName: "lock.fill").accessibilityLabel("Child lock")
             }
-            HStack(spacing: 6) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Room").foregroundStyle(.secondary).font(.callout)
-                    Text(room ?? "—").font(.system(size: 28, weight: .medium, design: .rounded))
-                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-                }.accessibilityElement(children: .combine)
-                Spacer(minLength: 0)
-                if let on = r.on, confirmID == nil, on || !model.changingPower {
-                    Button {
-                        if on { model.request(.power(false), for: r.device.id) }
-                        else { confirmID = r.device.id }
-                    } label: {
-                        Label(on ? "Turn off" : "Turn on…", systemImage: "power")
-                            .font(.system(size: 13, weight: .medium))
-                            .padding(.horizontal, 3)
-                    }.secondaryAction().controlSize(.large).disabled(!model.available(.power(!on)))
-                }
+            if model.demo { Text("Preview").foregroundStyle(.secondary).font(.caption) }
+            Spacer(minLength: 0)
+            if let on = reading.on {
+                Toggle("Heater power", isOn: Binding(get: { on }, set: { value in
+                    if value { confirmID = reading.device.id }
+                    else { model.request(.power(false), for: reading.device.id) }
+                }))
+                .toggleStyle(.switch).labelsHidden().fixedSize()
+                .disabled(confirmID != nil || !model.available(.power(!on)))
+                .help(on ? "Turn off" : "Turn on…")
             }
-            if r.on == true, !r.device.modes.isEmpty {
-                Divider()
-                modePicker(r, modes: r.device.modes)
+        }
+        HStack(spacing: 5) {
+            if let room {
+                Text("Room \(room)").monospacedDigit()
+                Spacer(minLength: 2)
             }
-            if r.canSetTarget, !model.failedRead, r.online, let target = r.preciseTarget {
-                HStack {
-                    TargetStep(model: model, reading: r, delta: -1, diameter: 36)
-                    Spacer()
-                    VStack(spacing: 2) {
-                        Text("Eco target").font(.callout).foregroundStyle(.secondary)
-                        Text(degrees(target)).monospacedDigit().font(.system(size: 24, weight: .medium, design: .rounded))
-                    }.accessibilityElement(children: .combine)
-                    Spacer()
-                    TargetStep(model: model, reading: r, delta: 1, diameter: 36)
-                }
-            } else if r.on == true, r.fanOnly, let home = model.home, home.hasFan, let speed = home.fan {
-                HStack {
-                    Text("Fan speed").font(.callout).foregroundStyle(.secondary)
-                    Spacer()
-                    Picker("Fan speed", selection: Binding(get: { speed }, set: {
-                        model.requestHome(.fan($0), for: r.device.id)
-                    })) {
-                        ForEach(1...3, id: \.self) { level in
-                            Text("F\(level)").tag(level)
-                        }
-                    }.pickerStyle(.segmented).labelsHidden()
-                        .disabled(!(1...3).contains { model.canSend(.fan($0)) })
-                }
+            if heating {
+                Image(systemName: "flame.fill").foregroundStyle(.orange).accessibilityHidden(true)
+                Text("Heating")
+            } else if room == nil || status != reading.modeName || reading.on != true {
+                Text(status).foregroundStyle(.secondary)
             }
-        }.padding(15)
-            .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 16))
-        if let id = confirmID, id == r.device.id, model.available(.power(true)) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Turn on \(r.device.name)?").font(.headline)
-                Note(model.powerOnMessage)
+            if model.syncing && !model.changingPower {
+                ProgressView().controlSize(.mini).accessibilityLabel("Syncing changes")
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityFocused($confirmationFocused)
-            .onAppear { confirmationFocused = true }
-            HStack {
-                Button("Cancel", role: .cancel) { confirmID = nil }.keyboardShortcut(.cancelAction)
-                Spacer()
-                Button("Turn on") {
-                    confirmID = nil
-                    model.request(.power(true), for: id)
-                }.buttonStyle(.bordered)
+        }.font(.body)
+    }
+
+    private func step(_ delta: Int, _ reading: Reading) -> some View {
+        let unit = reading.fahrenheit && reading.nativeTarget != nil && model.fine ? "1°F" : "1°C"
+        let description = (delta > 0 ? "Raise target by " : "Lower target by ") + unit
+        return Button { model.adjust(by: delta, for: reading.device.id) } label: {
+            Image(systemName: delta > 0 ? "plus" : "minus")
+                .font(.system(size: 13, weight: .medium))
+                .frame(width: 28, height: 26).contentShape(Rectangle())
+        }.buttonStyle(.borderless).disabled(!model.canAdjust(by: delta))
+            .accessibilityLabel(description).help(description)
+    }
+
+    @ViewBuilder private func confirmation(_ reading: Reading) -> some View {
+        Divider()
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Turn on \(reading.device.name)?").font(.headline)
+            Note(model.powerOnMessage)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityFocused($confirmationFocused)
+        .onAppear { confirmationFocused = true }
+        HStack {
+            Spacer()
+            Button("Cancel", role: .cancel) { confirmID = nil }.keyboardShortcut(.cancelAction)
+            Button("Turn on") {
+                guard let id = confirmID, id == reading.device.id else { return }
+                confirmID = nil
+                model.request(.power(true), for: id)
             }
         }
     }
@@ -209,19 +205,59 @@ struct HeaterMenu: View {
         })
         let enabled = !model.changingPower && !model.changingLock && modes.contains { model.available(.mode($0.id)) }
         // Keep the common five modes one click away, with a menu for longer lists.
-        if current != nil && modes.count <= 5 && modes.allSatisfy({ $0.isFan || $0.name.count <= 4 }) {
-            Picker("Mode", selection: selection) {
-                ForEach(modes) { mode in
-                    Text(mode.isFan ? "Fan" : mode.name)
-                        .accessibilityLabel(mode.name).tag(mode.id)
-                }
-            }.pickerStyle(.segmented).labelsHidden().disabled(!enabled)
-                .frame(maxWidth: .infinity)
+        if let index = modes.firstIndex(where: { $0.id == r.modeID }), modes.count <= 5,
+           modes.allSatisfy({ $0.isFan || $0.name.count <= 4 }) {
+            QuickSegments("Mode", titles: modes.map { $0.isFan ? "Fan" : $0.name }, selected: index) { newIndex in
+                if modes.indices.contains(newIndex) { selection.wrappedValue = modes[newIndex].id }
+            }.disabled(!enabled).frame(maxWidth: .infinity)
         } else {
             Picker("Mode", selection: selection) {
                 if current == nil { Text("Choose mode").tag("").disabled(true) }
                 ForEach(modes) { mode in Text(mode.name).tag(mode.id) }
             }.pickerStyle(.menu).disabled(!enabled)
         }
+    }
+}
+
+/// Give each segment the same hit area and align the outer edges with
+/// the title and switch. Standard macOS tracking and keyboard behaviour.
+private struct QuickSegments: NSViewRepresentable {
+    let label: String
+    let titles: [String]
+    let selected: Int
+    let select: (Int) -> Void
+    @Environment(\.isEnabled) private var enabled
+
+    init(_ label: String, titles: [String], selected: Int, select: @escaping (Int) -> Void) {
+        self.label = label
+        self.titles = titles
+        self.selected = selected
+        self.select = select
+    }
+
+    final class Coordinator: NSObject {
+        var select: ((Int) -> Void)?
+        @objc func changed(_ control: NSSegmentedControl) { select?(control.selectedSegment) }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> NSSegmentedControl {
+        let control = NSSegmentedControl(labels: titles, trackingMode: .selectOne, target: context.coordinator,
+                                         action: #selector(Coordinator.changed))
+        control.segmentDistribution = .fillEqually
+        control.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        control.setAccessibilityLabel(label)
+        return control
+    }
+
+    func updateNSView(_ control: NSSegmentedControl, context: Context) {
+        context.coordinator.select = select
+        if control.segmentCount != titles.count { control.segmentCount = titles.count }
+        for (index, title) in titles.enumerated() where control.label(forSegment: index) != title {
+            control.setLabel(title, forSegment: index)
+        }
+        control.isEnabled = enabled
+        if control.selectedSegment != selected { control.selectedSegment = selected }
     }
 }

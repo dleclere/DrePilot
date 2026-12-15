@@ -1,8 +1,34 @@
+import AppKit
 import XCTest
 import ThermalCore
 @testable import DrePilot
 
 final class LayoutTests: XCTestCase {
+    @MainActor func testStatusItemSeparatesQuickControlsFromCommands() {
+        XCTAssertTrue(MenuBarItem.showsCommands(type: .rightMouseUp, modifiers: []))
+        XCTAssertTrue(MenuBarItem.showsCommands(type: .leftMouseUp, modifiers: .control))
+        XCTAssertFalse(MenuBarItem.showsCommands(type: .leftMouseUp, modifiers: []))
+        XCTAssertFalse(MenuBarItem.showsCommands(type: .leftMouseUp, modifiers: .option))
+        XCTAssertFalse(MenuBarItem.showsCommands(type: nil, modifiers: .control))
+    }
+
+    @MainActor func testQuickPanelStaysAnchoredAsContentAndDisplayChange() {
+        // A secondary display above and to the left of the main one.
+        let screen = NSRect(x: -1440, y: 900, width: 1440, height: 900)
+        func panel(_ x: CGFloat, _ height: CGFloat) -> NSRect {
+            let anchor = NSRect(x: x, y: 1774, width: 64, height: 22)
+            return QuickPanel.placement(anchor: anchor, screen: screen,
+                                        size: NSSize(width: HeaterMenu.width, height: height))
+        }
+        let eco = panel(-600, 147)
+        XCTAssertEqual(eco.minX, -600)
+        XCTAssertEqual(eco.maxY, 1769)
+        XCTAssertEqual(panel(-600, 69).maxY, eco.maxY)
+        XCTAssertEqual(panel(-110, 147).maxX, -46)
+        XCTAssertEqual(panel(-64, 147).maxX, screen.maxX - 6)
+        XCTAssertEqual(panel(screen.minX, 147).minX, screen.minX + 6)
+    }
+
     func testMinimumUsesSingleColumnAndFitsSheets() {
         let compact = DrePilotLayout(window: DrePilotLayout.minimum)
         XCTAssertTrue(compact.stacked)

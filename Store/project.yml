@@ -41,8 +41,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: local.hearth.dreo
-        MARKETING_VERSION: 1.8.2
-        CURRENT_PROJECT_VERSION: '18'
+        MARKETING_VERSION: 1.8.3
+        CURRENT_PROJECT_VERSION: '19'
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Generated/Info.plist
         CODE_SIGN_ENTITLEMENTS: DrePilot.entitlements
@@ -61,8 +61,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: local.hearth.dreo.widgets
-        MARKETING_VERSION: 1.8.2
-        CURRENT_PROJECT_VERSION: '18'
+        MARKETING_VERSION: 1.8.3
+        CURRENT_PROJECT_VERSION: '19'
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: ../Widgets/Info.plist
         CODE_SIGN_ENTITLEMENTS: ../Widgets/Widget.entitlements

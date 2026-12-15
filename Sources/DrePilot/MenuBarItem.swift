@@ -8,11 +8,11 @@ import Combine
     private var changes: AnyCancellable?
     private var appearanceChanges: AnyCancellable?
     private var expiry: Timer?
-    private let popover = NSPopover()
+    private var quickPanel: QuickPanel?
     private let openMain: () -> Void
     private let openPreferences: () -> Void
     var button: NSStatusBarButton? { item.button }
-    var panel: NSView? { popover.isShown ? popover.contentViewController?.view : nil }
+    var panel: NSView? { quickPanel?.controls }
 
     init(model: Controller, openMain: @escaping () -> Void, openPreferences: @escaping () -> Void) {
         self.model = model
@@ -21,8 +21,15 @@ import Combine
         super.init()
         button?.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
         button?.target = self
-        button?.action = #selector(togglePanel)
-        popover.behavior = .transient
+        button?.action = #selector(handleClick)
+        button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        button?.setAccessibilityHelp("Click for heater controls. Control-click for Advanced Controls and Settings.")
+        button?.setAccessibilityCustomActions([
+            NSAccessibilityCustomAction(name: "Show commands") { [weak self] in
+                self?.showCommands()
+                return true
+            }
+        ])
         changes = model.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in
             self?.update()
         }
@@ -32,34 +39,80 @@ import Combine
         update()
     }
 
-    @objc private func togglePanel() {
-        guard let button else { return }
-        if popover.isShown {
-            popover.performClose(nil)
+    @objc private func handleClick() {
+        let event = NSApp.currentEvent
+        if Self.showsCommands(type: event?.type, modifiers: event?.modifierFlags ?? []) {
+            showCommands()
             return
         }
-        let menu = HeaterMenu(model: model, openMain: { [weak self] in
-            guard let self else { return }
-            presentWindow(openMain)
-        }, openPreferences: { [weak self] in
-            guard let self else { return }
-            presentWindow(openPreferences)
-        })
-        let host = NSHostingController(rootView: menu)
-        host.sizingOptions = [.preferredContentSize]
-        // Leave the system appearance dynamic unless the app has an explicit override.
-        popover.appearance = NSApp.appearance
-        popover.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        popover.contentViewController = host
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        host.view.window?.makeKey()
+        guard let button else { return }
+        if quickPanel != nil { closePanel(); return }
+        let content = HeaterMenu(model: model, signIn: { [weak self] in self?.advancedControls() },
+                                 close: { [weak self] in self?.closePanel() },
+                                 resize: { [weak self] size in self?.quickPanel?.position(size: size) })
+        let panel = QuickPanel(anchor: button, content: content)
+        panel.dismiss = { [weak self] in self?.closePanel() }
+        panel.shortcut = { [weak self] event in
+            guard let self, event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command else { return false }
+            return self.commandMenu().performKeyEquivalent(with: event)
+        }
+        quickPanel = panel
+        button.highlight(true)
+        panel.present()
     }
 
-    // Finish dismissing the transient panel before transferring key status.
-    private func presentWindow(_ action: () -> Void) {
-        popover.animates = false
-        popover.performClose(nil)
-        action()
+    static func showsCommands(type: NSEvent.EventType?, modifiers: NSEvent.ModifierFlags) -> Bool {
+        type == .rightMouseUp || (type == .leftMouseUp && modifiers.contains(.control))
+    }
+
+    private func closePanel() {
+        guard let panel = quickPanel else { return }
+        quickPanel = nil
+        panel.hide()
+        button?.highlight(false)
+    }
+
+    private func showCommands() {
+        guard let button else { return }
+        closePanel()
+        button.highlight(true)
+        defer { button.highlight(false) }
+        let y = button.isFlipped ? button.bounds.maxY + 10 : button.bounds.minY - 10
+        commandMenu().popUp(positioning: nil, at: NSPoint(x: button.bounds.minX, y: y), in: button)
+    }
+
+    func commandMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.appearance = NSApp.appearance
+        menu.autoenablesItems = false
+        @discardableResult
+        func add(_ title: String, _ symbol: String, _ action: Selector, _ key: String = "") -> NSMenuItem {
+            let command = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
+            command.target = self
+            command.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+            return command
+        }
+        add("Advanced Controls", "macwindow", #selector(advancedControls))
+        add("Refresh", "arrow.clockwise", #selector(refresh), "r").isEnabled = canRefresh
+        menu.addItem(.separator())
+        add("Settings…", "gearshape", #selector(settings), ",")
+        menu.addItem(.separator())
+        add("Quit DrePilot", "power", #selector(quit), "q")
+        return menu
+    }
+
+    private var canRefresh: Bool { model.signedIn && !model.inUse && !model.restoring }
+
+    @objc private func advancedControls() { closePanel(); openMain() }
+    @objc private func settings() { closePanel(); openPreferences() }
+    @objc private func quit() { closePanel(); NSApp.terminate(nil) }
+
+    @objc private func refresh() {
+        guard canRefresh else { return }
+        Task {
+            if model.selected == nil { await model.discover() }
+            else { await model.refresh() }
+        }
     }
 
     private func update() {
@@ -72,6 +125,7 @@ import Combine
         if button.title != text { button.title = text }
         if button.image !== icon { button.image = icon }
         button.imagePosition = text.isEmpty ? .imageOnly : .imageRight
+        quickPanel?.position()
         let tooltip = model.menuTooltip(at: now)
         if button.toolTip != tooltip { button.toolTip = tooltip }
         button.setAccessibilityLabel(["DrePilot", tooltip, text.isEmpty ? nil : text].compactMap { $0 }.joined(separator: ", "))

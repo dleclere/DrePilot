@@ -77,9 +77,18 @@ extension SampleRenderer {
             await pause()
         }
         func mainWindow() -> NSWindow? { NSApp.windows.first { $0.title == "DrePilot" && $0.isVisible } }
+        func runCommand(_ title: String) async {
+            let menu = menu.commandMenu()
+            let commands = menu.items.filter { !$0.isSeparatorItem }.map(\.title)
+            precondition(commands == ["Advanced Controls", "Refresh", "Settings…", "Quit DrePilot"])
+            let index = menu.indexOfItem(withTitle: title)
+            precondition(index >= 0 && menu.items[index].isEnabled)
+            menu.performActionForItem(at: index)
+            await pause()
+        }
         func openControls() async -> NSWindow {
             await setPanel(open: true)
-            await click(62, panel().frame.height - 26)
+            await runCommand("Advanced Controls")
             // AppKit restores miniaturised windows asynchronously.
             for _ in 0..<20 {
                 if let window = mainWindow(), !window.isMiniaturized, window.isKeyWindow, menu.panel == nil {
@@ -88,7 +97,7 @@ extension SampleRenderer {
                 }
                 try? await Task.sleep(nanoseconds: 100_000_000)
             }
-            print("Open Window failed. Visible:", mainWindow() != nil, "key:", mainWindow()?.isKeyWindow == true,
+            print("Advanced Controls failed. Visible:", mainWindow() != nil, "key:", mainWindow()?.isKeyWindow == true,
                   "active:", NSApp.isActive, "panel open:", menu.panel != nil)
             exit(1)
         }
@@ -118,6 +127,7 @@ extension SampleRenderer {
         await setPanel(open: true)
         precondition(button().toolTip == "Heater controls")
         capture("MenuSignedOut")
+        precondition(menu.commandMenu().item(withTitle: "Refresh")?.isEnabled == false)
         await setPanel(open: false)
         model.startPreview()
         await setPanel(open: true)
@@ -126,8 +136,14 @@ extension SampleRenderer {
         let initial = model.reading!.nativeTarget!
         // Keep the picker in the same place while the controls below it change.
         let ecoHeight = panel().frame.height
-        for (x, mode) in [(105, "h1"), (155, "h2"), (197, "h3"), (240, "fan_only")] {
-            await click(CGFloat(x), 185)
+        let top = panel().window!.frame.maxY
+        precondition(panel().window is QuickPanel && panel().window?.styleMask.contains(.titled) == false)
+        precondition(ecoHeight < 175 && panel().frame.width == HeaterMenu.width)
+        await runCommand("Refresh")
+        precondition(menu.panel != nil)
+        for (x, mode) in [(98, "h1"), (154, "h2"), (210, "h3"), (266, "fan_only")] {
+            await click(CGFloat(x), 89)
+            precondition(panel().window!.frame.maxY == top)
             guard model.reading?.modeID == mode, model.reading?.on == true else {
                 print("Expected", mode, "got", model.reading?.modeID ?? "none")
                 capture("MenuMiss")
@@ -139,26 +155,26 @@ extension SampleRenderer {
             }
         }
         capture("MenuFan")
-        await click(255, 221)
+        await click(254, 123)
         precondition(model.home?.fan == 3)
-        await click(65, 185)
+        await click(42, 89)
         precondition(model.reading?.eco == true && panel().frame.height == ecoHeight)
         print("H1, H2, H3, Fan only, F3 and Eco passed without opening the main window")
         precondition(mainWindow() == nil)
         model.request(.toggle("childlock_switch", true), for: "preview")
         await pause()
-        await click(240, 185)
+        await click(266, 89)
         precondition(model.reading?.locked == true && model.reading?.eco == true)
         model.request(.toggle("childlock_switch", false), for: "preview")
         await pause()
         print("Child lock prevented the mode change")
-        await click(258, ecoHeight - 94)
+        await click(279, ecoHeight - 24)
         precondition(model.reading?.nativeTarget == initial + 1)
-        await click(220, 128)
+        await click(265, 21)
         precondition(model.reading?.on == false)
         let standbyHeight = panel().frame.height
         capture("MenuStandby")
-        await click(220, 128)
+        await click(265, 21)
         precondition(panel().frame.height > standbyHeight && model.reading?.on == false)
         capture("MenuConfirm")
         await setPanel(open: false)
@@ -174,7 +190,7 @@ extension SampleRenderer {
         print("Icon with optional temperature passed")
         precondition(mainWindow() == nil)
         await setPanel(open: true)
-        await click(280, 30)
+        await runCommand("Settings…")
         guard let settings = NSApp.windows.first(where: { $0.title == "DrePilot Settings" && $0.isKeyWindow }),
               mainWindow() == nil, menu.panel == nil, !settings.styleMask.contains(.miniaturizable),
               !settings.styleMask.contains(.resizable) else {
@@ -186,7 +202,7 @@ extension SampleRenderer {
         precondition(!settings.isVisible)
         print("Opening Settings from the menu without a main window passed")
         let window = await openControls()
-        print("Open Window creates a key window without a Dock icon")
+        print("Advanced Controls creates a key window without a Dock icon")
         window.miniaturize(nil)
         await pause()
         precondition(window.isMiniaturized)
