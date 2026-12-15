@@ -9,7 +9,7 @@ A native SwiftUI menu bar app for room temperature, Eco controls and heating act
 
 <p align="center">
   <a href="https://github.com/dleclere/DrePilot/releases/download/v1.8.4/DrePilot-1.8.4.zip"><strong>Download DrePilot 1.8.4 for Mac</strong></a> &nbsp; · &nbsp;
-  <a href="https://dleclere.github.io/DrePilot/">Try the demo</a> &nbsp; · &nbsp;
+  <a href="https://dleclere.github.io/DrePilot/#demo">Try the demo</a> &nbsp; · &nbsp;
   <a href="Documentation/Guide.md">User guide</a> &nbsp; · &nbsp;
   <a href="https://github.com/dleclere/DrePilot/releases">Release notes</a>
 </p>
@@ -20,10 +20,10 @@ A native SwiftUI menu bar app for room temperature, Eco controls and heating act
 </p>
 
 <p align="center">
-  <img src="docs/assets/preview.webp" width="68%" alt="DrePilot window with a 21.1°C Eco target, three heat levels, fan and heater settings">
-  &nbsp;
-  <img src="docs/assets/menu.webp" width="27%" alt="Menu bar panel showing a 19.4°C room and controls to adjust the Eco target">
+  <a href="docs/assets/preview.webp"><img src="docs/assets/overview.webp" width="100%" alt="DrePilot 1.8.4 on Mac with the Eco temperature dial, menu bar controls and a desktop widget"></a>
 </p>
+
+<p align="center"><sub>DrePilot 1.8.4 · Screenshots use sample readings · <a href="https://dleclere.github.io/DrePilot/#features">Explore the gallery</a></sub></p>
 
 ## Install DrePilot
 
@@ -68,14 +68,17 @@ If you installed DrePilot in your personal Applications folder, use `~/Applicati
 | Timers and alerts | Set a supported heater countdown or a Mac timer. Enable alerts for a rapid temperature drop or a cold room. |
 | Local history | Explore up to seven days of readings on your Mac. Compare them with an optional Home Assistant sensor, web feed or file. |
 
+### Menu bar controls
+
 <p align="center">
-  <img src="docs/assets/history.webp" width="48%" alt="Temperature graph comparing the room, Eco target and optional sensor">
+  <a href="docs/assets/menu.webp"><img src="docs/assets/menu.webp" width="35%" alt="Eco quick panel with a room picker, power switch, active heating indicator and 21.1°C target"></a>
   &nbsp;
-  <img src="docs/assets/comfort.webp" width="48%" alt="Sleep timer, alerts and menu bar settings">
+  <a href="docs/assets/menu-fan.webp"><img src="docs/assets/menu-fan.webp" width="35%" alt="Fan mode in Dark Mode with speed F2 selected"></a>
+  &nbsp;
+  <a href="docs/assets/menu-shortcuts.webp"><img src="docs/assets/menu-shortcuts.webp" width="24%" alt="Right-click menu with Advanced Controls, Refresh, Settings and Quit DrePilot"></a>
 </p>
 
-### Make the menu bar yours
-
+- Click the heat waves to change mode. In **Eco**, use − and + to adjust the target. In **Fan**, pick F1, F2 or F3 on supported heaters.
 - Right-click or Control-click the menu bar icon for **Advanced Controls**, **Refresh**, **Settings…** and **Quit DrePilot**. Open Settings here or press **⌘,** to choose whether to show room temperature or open DrePilot at login.
 - Press **⌘O** from the quick panel for Advanced Controls. If you have more than one heater, click the heater name to switch between them.
 - For the orange heating indicator, choose **Device → Connect Dreo Home**. The optional second sign-in enables activity reports and extra controls on the Atom 316S. Cloud updates can take a moment.
@@ -85,7 +88,27 @@ If you installed DrePilot in your personal Applications folder, use `~/Applicati
 
 ### Desktop and Notification Centre widgets
 
-Choose a small, medium or large widget. Search for **DrePilot** in **Edit Widgets** after opening the app once. Click a widget to open Controls, or click the 24-hour chart on the large widget to open History. macOS schedules updates. The time of the last confirmed reading appears on each connected widget. [Widget setup and privacy](Documentation/Guide.md#desktop-and-notification-centre-widgets)
+<p align="center">
+  <a href="docs/assets/widget-small.webp"><img src="docs/assets/widget-small.webp" width="18%" alt="Small widget showing a room reading of 19.4°C and an Eco target of 21°C"></a>
+  &nbsp;
+  <a href="docs/assets/widget-medium.webp"><img src="docs/assets/widget-medium.webp" width="38%" alt="Medium widget with the room temperature, target and heater countdown end time"></a>
+  &nbsp;
+  <a href="docs/assets/widget-large.webp"><img src="docs/assets/widget-large.webp" width="38%" alt="Large dark widget with the last 24 hours of room temperature and the low and high readings"></a>
+</p>
+
+Open DrePilot once, then search for **DrePilot** in **Edit Widgets**. The small widget shows the last confirmed reading and mode. Medium adds timer details. Large adds a 24-hour chart you can click to open History. Click elsewhere on a widget to open Controls.
+
+macOS schedules widget updates. Check the **Read** time to see when the heater last reported. [Widget setup and privacy](Documentation/Guide.md#desktop-and-notification-centre-widgets)
+
+### Advanced Controls
+
+<p align="center">
+  <a href="docs/assets/history.webp"><img src="docs/assets/history.webp" width="48%" alt="History in Dark Mode comparing the room, Eco target and optional thermometer over 24 hours"></a>
+  &nbsp;
+  <a href="docs/assets/comfort.webp"><img src="docs/assets/comfort.webp" width="48%" alt="Timer and alerts with a 30-minute heater countdown, room thermometer and two Mac alerts"></a>
+</p>
+
+Use **History** to see how quickly a room warms up. In **Timer &amp; alerts**, set a countdown or choose when your Mac should alert you. Open [Device](docs/assets/device.webp) to check the Dreo Home connection and heating element status.
 
 ## Privacy and support
 
