@@ -203,9 +203,12 @@ struct SignIn: View {
             .disabled(model.busy || model.restoring)
             .padding(.top, 8)
 
-            Text("Independent Mac app  ·  Requires Dreo cloud")
+            VStack(spacing: 4) {
+                Text("Independent Mac app  ·  Requires Dreo cloud")
+                    .foregroundStyle(Color.dim)
+                Link("Privacy Policy", destination: DrePilotLinks.privacy)
+            }
                 .font(.caption)
-                .foregroundStyle(Color.dim)
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
                 .padding(.top, 10)

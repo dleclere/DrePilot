@@ -1,5 +1,10 @@
 import SwiftUI
 
+enum DrePilotLinks {
+    static let privacy = URL(string: "https://dleclere.github.io/DrePilot/privacy.html")!
+    static let support = URL(string: "https://dleclere.github.io/DrePilot/support.html")!
+}
+
 /// Keep Mac preferences independent of the selected heater's capabilities.
 /// Changes take effect immediately using the same preferences as the controls.
 struct MacSettings: View {
@@ -19,6 +24,11 @@ struct MacSettings: View {
                 Toggle("Show room temperature in menu bar", isOn: $model.showMenuTemperature)
                     .disabled(model.demo)
                 Toggle("Warm dial glow when powered on", isOn: $model.glow)
+                HStack {
+                    Link("Privacy Policy", destination: DrePilotLinks.privacy)
+                    Spacer()
+                    Link("DrePilot Support", destination: DrePilotLinks.support)
+                }
             }
             #if SWIFT_PACKAGE
             Section("Updates") {
@@ -84,9 +94,9 @@ struct MacSettings: View {
 
     private var settingsHeight: CGFloat {
         #if SWIFT_PACKAGE
-        return model.signedIn && !model.demo ? 472 : 344
+        return model.signedIn && !model.demo ? 512 : 384
         #else
-        return model.signedIn && !model.demo ? 342 : 250
+        return model.signedIn && !model.demo ? 382 : 290
         #endif
     }
 
