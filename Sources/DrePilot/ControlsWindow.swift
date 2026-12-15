@@ -26,6 +26,8 @@ final class ControlsWindow: NSWindow, NSToolbarDelegate {
         super.init(contentRect: NSRect(origin: .zero, size: DrePilotLayout.initial),
                    styleMask: [.titled, .closable, .miniaturizable, .resizable],
                    backing: .buffered, defer: false)
+        // Keep the unified toolbar on one line. A window subtitle reserves
+        // a second row even when AppKit doesn't draw the subtitle.
         title = "DrePilot"
         toolbarStyle = .unified
         isReleasedWhenClosed = false
@@ -59,7 +61,7 @@ final class ControlsWindow: NSWindow, NSToolbarDelegate {
 
     private func updateToolbar() {
         guard model.signedIn else {
-            if toolbar != nil { toolbar = nil; subtitle = ""; adaptNavigation() }
+            if toolbar != nil { toolbar = nil; adaptNavigation() }
             return
         }
         if toolbar == nil {
@@ -69,8 +71,6 @@ final class ControlsWindow: NSWindow, NSToolbarDelegate {
             bar.centeredItemIdentifiers = [Self.pagesID]
             toolbar = bar
         }
-        let context = model.demo ? "Preview" : (model.selected?.name ?? "")
-        if subtitle != context { subtitle = context }
         let selected = Page.allCases.firstIndex(of: model.page) ?? 0
         if pages.selectedIndex != selected { pages.selectedIndex = selected }
         adaptNavigation()

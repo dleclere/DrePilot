@@ -216,7 +216,8 @@ private struct UnconfirmedPreview: HeaterService, SessionStore {
         let titleHeight = window.frame.height - window.contentLayoutRect.height
         print("Window resizable", window.styleMask.contains(.resizable), "title height", titleHeight)
         precondition(window.styleMask.contains(.resizable))
-        for (width, height) in [(360, 380), (400, 710), (620, 540), (720, 510), (860, 610), (1120, 680), (360, 380)] {
+        for (width, height) in [(360, 380), (400, 710), (519, 540), (520, 540), (620, 540), (720, 510),
+                                (759, 530), (760, 530), (860, 610), (1120, 680), (360, 380)] {
             var frame = window.frame
             frame.size = NSSize(width: CGFloat(width), height: CGFloat(height) + titleHeight)
             window.setFrame(frame, display: true)
@@ -224,6 +225,8 @@ private struct UnconfirmedPreview: HeaterService, SessionStore {
             let actual = window.contentLayoutRect.size
             print("Requested", width, height, "received", actual, "page", model.page.rawValue)
             precondition(actual == CGSize(width: width, height: height))
+            precondition(window.title == "DrePilot" && window.subtitle.isEmpty)
+            precondition(window.titleVisibility == (width < 520 ? .hidden : .visible))
             guard let pages = window.toolbar?.visibleItems?.compactMap({ $0 as? NSToolbarItemGroup }).first else {
                 preconditionFailure("Page selector disappeared into toolbar overflow at width \(width)")
             }
@@ -234,7 +237,7 @@ private struct UnconfirmedPreview: HeaterService, SessionStore {
         }
         model.leave()
         try? await Task.sleep(nanoseconds: 180_000_000)
-        precondition(window.toolbar == nil)
+        precondition(window.toolbar == nil && window.titleVisibility == .visible)
         window.setFrame(original, display: true)
     }
 
