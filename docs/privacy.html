@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Privacy policy — DrePilot for Mac</title>
+<link rel="icon" href="assets/icon.png">
+<style>
+:root{color-scheme:light dark;--bg:#fffbf6;--text:#2c221d;--ink:#604d43;--line:#e7dacf;--accent:#a5380c;--halo:#ffe0c3}
+@media(prefers-color-scheme:dark){:root{--bg:#1b1816;--text:#fff8f0;--ink:#d5c5b8;--line:#483a32;--accent:#ffb178;--halo:#422917}}
+*{box-sizing:border-box}body{margin:0;color:var(--text);background:radial-gradient(ellipse 75% 340px at 48% 0,var(--halo),transparent),var(--bg);font:17px/1.6 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+header,main,footer{max-width:750px;padding:0 26px;margin:auto}header,footer,nav,header a:first-child{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between;padding-block:32px}nav{gap:20px;font-size:15px}a{color:var(--accent);text-underline-offset:.18em}header a:first-child{font-weight:650;color:inherit;text-decoration:none;font-size:20px}header img{width:46px;height:46px}h1,h2{line-height:1.12;letter-spacing:-.035em;text-wrap:balance}h1{font-size:clamp(38px,6vw,62px);margin:48px 0 14px}h2{font-size:25px;margin:38px 0 10px}p,li{color:var(--ink);margin:8px 0}strong{color:var(--text)}.lead{font-size:21px;line-height:1.45}footer{margin-top:48px;border-top:1px solid var(--line);font-size:14px}ol{padding-left:24px}small{color:var(--ink)}a:hover{text-decoration-thickness:2px}
+</style>
+</head>
+<body>
+<header><a href="./"><img src="assets/icon.png" alt="">DrePilot</a><nav><a href="support.html">Support</a><a href="privacy.html">Privacy</a></nav></header>
+<main>
+<h1>Privacy policy</h1>
+<p class="lead">The Mac App Store version of DrePilot connects directly to Dreo when you sign in. Your heater history stays on your Mac. The developer runs no server for the app and receives no account details or heater readings from it.</p>
+<small>Effective 15 December 2026 · DrePilot for Mac</small>
+<h2>Trying the app</h2>
+<p>Choose <strong>Try offline preview</strong> for simulated readings and controls. Preview needs no account and sends no commands to a heater.</p>
+<h2>Connecting to your heater</h2>
+<p>When you sign in, the app sends your email address and a password-derived credential to Dreo over an encrypted connection. It uses session tokens and device identifiers to find your heaters, retrieve their names, settings and readings, and send your commands. Connecting Dreo Home for additional controls uses a separate Dreo session. The services you contact can also see your IP address.</p>
+<p>Dreo operates its own cloud service. Review the privacy information in Dreo Home for Dreo’s handling and retention of your account and device data. Contact Dreo to manage or delete that account. Signing out of DrePilot disconnects this app without deleting your Dreo account.</p>
+<h2>Sign-in choices</h2>
+<p>DrePilot never saves your password to disk. If you choose to stay signed in, it stores session information in macOS Keychain. Use <strong>Settings → Sign Out</strong> to remove saved sessions. Optional automatic renewal holds a reusable password-derived key in memory until you turn renewal off in Settings, sign out or quit the app.</p>
+<h2>History, alerts and widgets</h2>
+<p>Local history covers up to seven days of sampled temperatures, targets and heater activity per device, including optional thermometer readings. History survives sign-out. To delete it, select each heater and choose <strong>History → Clear history</strong> before signing out. Preferences are stored locally. Mac alerts use local notifications and can be turned off in Timer &amp; alerts.</p>
+<p>The app shares a local snapshot with its widget, including heater name, room reading, mode, target, timer and a short history summary. The widget has no network access or Dreo credentials. Signing out clears the shared snapshot and requests a widget update. Remove the widget if others can see your desktop or Notification Centre.</p>
+<h2>Optional thermometer</h2>
+<p>If you connect another sensor, DrePilot reads the file you select or contacts the address you enter. A network feed receives your requests and any access token you provide for it. Use a trusted source. The source and token are kept in memory for the session. Disconnect in <strong>Timer &amp; alerts</strong> to stop polling. The source’s operator controls its own logs and retention.</p>
+<h2>Analytics and contact</h2>
+<p>DrePilot includes no advertising, tracking or third-party analytics. The developer does not sell your data. For privacy questions or to request removal of information you shared in a support issue, use <a href="https://github.com/dleclere/DrePilot/issues">GitHub Issues</a>. This is a public forum hosted by GitHub. Share only a reference to the issue and omit personal information, credentials and device identifiers. GitHub’s own policies apply to its pages and posts.</p>
+</main>
+<footer><span>Independent Mac app by Daniel Le Clere</span><a href="https://github.com/dleclere/DrePilot/issues">Contact via GitHub Issues</a></footer>
+</body>
+</html>
