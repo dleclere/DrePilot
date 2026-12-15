@@ -62,7 +62,7 @@ If you installed DrePilot in your personal Applications folder, use `~/Applicati
 
 | Feature | How it works |
 | --- | --- |
-| Menu bar controls | See the room temperature, change the Eco target or turn off the heater without switching apps. Starting the heater requires confirmation. |
+| Menu bar controls | See the room temperature, adjust the Eco target or turn off the heater. In 1.7.4 and later, switch between Eco, heat levels and Fan, and adjust supported fan speeds directly in the panel. Starting the heater requires confirmation. |
 | Heating indicator | The waves turn orange when the heater reports an active element. They return to neutral when the element rests or the reading gets stale. |
 | Full controls | Choose Eco, H1–H3 or fan only. Adjust the target in whole degrees Celsius or fine 1°F steps. Changes appear immediately and roll back on failure. |
 | Timers and alerts | Set a supported heater countdown or a Mac timer. Enable alerts for a rapid temperature drop or a cold room. |

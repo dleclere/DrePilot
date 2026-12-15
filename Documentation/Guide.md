@@ -32,7 +32,9 @@ Changes appear immediately while DrePilot syncs. If Dreo does not confirm a chan
 
 ## Use the menu bar
 
-Click the heat waves in the macOS menu bar for the selected heater’s room temperature, mode and any active off timer. In Eco, use **−** and **+** to adjust the target. **Turn off** sends a request immediately. **Turn on…** asks for confirmation.
+Click the heat waves in the macOS menu bar for the selected heater’s room temperature, mode and any active off timer. **Turn off** sends a request immediately. **Turn on…** asks for confirmation.
+
+While the heater is on, choose a mode directly below the room temperature. The Atom 316S offers **Eco**, **H1**, **H2**, **H3** and **Fan**. In Eco, use **−** and **+** to adjust the target. In Fan, choose **F1**, **F2** or **F3** if Dreo Home reports fan speed support. The panel stays open as you switch modes. If Dreo doesn’t confirm a change, the previous reported mode returns and the panel shows a warning.
 
 Hover over the icon to see your heater’s name and status. Choose **Open Window** for the full controls or **Quit** to exit. Closing the window leaves the menu bar app running. To show the room temperature to the left of the icon, enable **Settings → Show room temperature in menu bar**.
 

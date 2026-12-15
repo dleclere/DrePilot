@@ -124,7 +124,35 @@ extension SampleRenderer {
         precondition(button().toolTip == "Offline preview")
         capture("Menu")
         let initial = model.reading!.nativeTarget!
-        await click(258, 202)
+        // Keep the picker in the same place while the controls below it change.
+        let ecoHeight = panel().frame.height
+        for (x, mode) in [(105, "h1"), (155, "h2"), (197, "h3"), (240, "fan_only")] {
+            await click(CGFloat(x), 185)
+            guard model.reading?.modeID == mode, model.reading?.on == true else {
+                print("Expected", mode, "got", model.reading?.modeID ?? "none")
+                capture("MenuMiss")
+                exit(1)
+            }
+            if mode == "h2" {
+                capture("MenuHeat")
+                precondition(panel().frame.height < ecoHeight)
+            }
+        }
+        capture("MenuFan")
+        await click(255, 221)
+        precondition(model.home?.fan == 3)
+        await click(65, 185)
+        precondition(model.reading?.eco == true && panel().frame.height == ecoHeight)
+        print("H1, H2, H3, Fan only, F3 and Eco passed without opening the main window")
+        precondition(mainWindow() == nil)
+        model.request(.toggle("childlock_switch", true), for: "preview")
+        await pause()
+        await click(240, 185)
+        precondition(model.reading?.locked == true && model.reading?.eco == true)
+        model.request(.toggle("childlock_switch", false), for: "preview")
+        await pause()
+        print("Child lock prevented the mode change")
+        await click(258, ecoHeight - 94)
         precondition(model.reading?.nativeTarget == initial + 1)
         await click(220, 128)
         precondition(model.reading?.on == false)

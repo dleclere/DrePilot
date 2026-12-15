@@ -228,6 +228,23 @@ final class ControllerTests: XCTestCase {
         XCTAssertEqual(transport.writes.count, 1)
     }
 
+    func testMenuModeProjectsThenRollsBackWhenReadbackDoesNotConfirm() async throws {
+        let transport = FakeDreo()
+        transport.applyCommand = false
+        let model = await connect(transport)
+        let reported = try XCTUnwrap(model.reported)
+        XCTAssertTrue(model.available(.mode("h3")))
+        model.request(.mode("h3"), for: "heater-1")
+        XCTAssertEqual(model.menuStatus, "Switching to H3…")
+        XCTAssertEqual(model.menuTooltip(at: Date()), "\(reported.device.name) · Switching to H3…")
+        XCTAssertEqual(model.reported?.modeName, "Eco")
+        await model.finishSync()
+        XCTAssertEqual(model.menuStatus, "Eco")
+        XCTAssertEqual(model.menuTooltip(at: Date()), "\(reported.device.name) · Eco")
+        XCTAssertEqual(model.notice, CloudError.notConfirmed.errorDescription)
+        XCTAssertEqual(transport.writes.count, 1)
+    }
+
     func testUnknownUnitsOrOfflineStateCannotSetTarget() throws {
         let device = try XCTUnwrap(Heater(["deviceType": "heater", "deviceSn": "unit-test"]))
         let data: Object = ["power_switch": true, "connected": true, "mode": "eco", "ecolevel": 21]

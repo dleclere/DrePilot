@@ -47,6 +47,7 @@ extension Controller {
         if !demo && !(0...45).contains(now.timeIntervalSince(r.time)) { return "Reading out of date" }
         if changingPower { return r.on == true ? "Turning on…" : "Turning off…" }
         guard let on = r.on else { return "Power unknown" }
+        if on && r.modeID != reported?.modeID { return "Switching to \(r.modeName)…" }
         if on && menuHeating(at: now) { return "\(r.modeName) · Heating" }
         return on ? r.modeName : "Standby"
     }
@@ -150,8 +151,11 @@ struct HeaterMenu: View {
                     }.secondaryAction().controlSize(.large).disabled(!model.available(.power(!on)))
                 }
             }
-            if r.canSetTarget, !model.failedRead, r.online, let target = r.preciseTarget {
+            if r.on == true, !r.device.modes.isEmpty {
                 Divider()
+                modePicker(r, modes: r.device.modes)
+            }
+            if r.canSetTarget, !model.failedRead, r.online, let target = r.preciseTarget {
                 HStack {
                     TargetStep(model: model, reading: r, delta: -1, diameter: 36)
                     Spacer()
@@ -161,6 +165,19 @@ struct HeaterMenu: View {
                     }.accessibilityElement(children: .combine)
                     Spacer()
                     TargetStep(model: model, reading: r, delta: 1, diameter: 36)
+                }
+            } else if r.on == true, r.fanOnly, let home = model.home, home.hasFan, let speed = home.fan {
+                HStack {
+                    Text("Fan speed").font(.callout).foregroundStyle(.secondary)
+                    Spacer()
+                    Picker("Fan speed", selection: Binding(get: { speed }, set: {
+                        model.requestHome(.fan($0), for: r.device.id)
+                    })) {
+                        ForEach(1...3, id: \.self) { level in
+                            Text("F\(level)").tag(level)
+                        }
+                    }.pickerStyle(.segmented).labelsHidden()
+                        .disabled(!(1...3).contains { model.canSend(.fan($0)) })
                 }
             }
         }.padding(15)
@@ -181,6 +198,29 @@ struct HeaterMenu: View {
                     model.request(.power(true), for: id)
                 }.buttonStyle(.bordered)
             }
+        }
+    }
+
+    @ViewBuilder private func modePicker(_ r: Reading, modes: [Mode]) -> some View {
+        let current = modes.first { $0.id == r.modeID }
+        let selection = Binding(get: { current?.id ?? "" }, set: { id in
+            model.request(.mode(id), for: r.device.id)
+        })
+        let enabled = !model.changingPower && !model.changingLock && modes.contains { model.available(.mode($0.id)) }
+        // Keep the common five modes one click away, with a menu for longer lists.
+        if current != nil && modes.count <= 5 && modes.allSatisfy({ $0.isFan || $0.name.count <= 4 }) {
+            Picker("Mode", selection: selection) {
+                ForEach(modes) { mode in
+                    Text(mode.isFan ? "Fan" : mode.name)
+                        .accessibilityLabel(mode.name).tag(mode.id)
+                }
+            }.pickerStyle(.segmented).labelsHidden().disabled(!enabled)
+                .frame(maxWidth: .infinity)
+        } else {
+            Picker("Mode", selection: selection) {
+                if current == nil { Text("Choose mode").tag("").disabled(true) }
+                ForEach(modes) { mode in Text(mode.name).tag(mode.id) }
+            }.pickerStyle(.menu).disabled(!enabled)
         }
     }
 }
