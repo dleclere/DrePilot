@@ -8,7 +8,7 @@
 A native Mac menu bar app for room temperature, Eco controls and heating activity.</p>
 
 <p align="center">
-  <a href="https://github.com/dleclere/DrePilot/releases/download/v1.7.0/DrePilot-1.7.0.dmg"><strong>Download for Mac</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/dleclere/DrePilot/releases/download/v1.7.1/DrePilot-1.7.1.zip"><strong>Download for Mac</strong></a> &nbsp; · &nbsp;
   <a href="https://dleclere.github.io/DrePilot/">Try the demo</a> &nbsp; · &nbsp;
   <a href="Documentation/Guide.md">User guide</a> &nbsp; · &nbsp;
   <a href="https://github.com/dleclere/DrePilot/releases">Release notes</a>
@@ -24,12 +24,11 @@ A native Mac menu bar app for room temperature, Eco controls and heating activit
 
 ## Install DrePilot
 
-1. [Download DrePilot 1.7.0](https://github.com/dleclere/DrePilot/releases/download/v1.7.0/DrePilot-1.7.0.dmg), open the disk image and drag **DrePilot** to **Applications**.
-2. Eject the disk image. Launch DrePilot from Applications and click the **three heat waves** in the menu bar. DrePilot starts without a window or Dock icon.
+1. [Download DrePilot 1.7.1](https://github.com/dleclere/DrePilot/releases/download/v1.7.1/DrePilot-1.7.1.zip), unzip it if needed and drag **DrePilot** to **Applications**. If you’re upgrading, quit the previous version first.
+2. Launch DrePilot from Applications and click the **three heat waves** in the menu bar. DrePilot starts without a window or Dock icon.
 3. Choose **Open DrePilot**. Select **Try offline preview** to explore with simulated readings, or sign in with the Dreo account you used to pair your heater. For UK accounts, choose **Europe (UK / EU)**.
 
-> [!IMPORTANT]
-> This build is ad hoc signed and has no Apple notarization. Expect macOS to block the first launch. If you trust this download, follow [Apple’s instructions for opening an app from an unidentified developer](https://support.apple.com/en-gb/guide/mac-help/mh40616/mac). The [release](https://github.com/dleclere/DrePilot/releases/tag/v1.7.0) includes a SHA-256 checksum.
+The app is **Developer ID signed and notarized by Apple**. The [release](https://github.com/dleclere/DrePilot/releases/tag/v1.7.1) includes a SHA-256 checksum for the ZIP. If macOS asks for Keychain access after an upgrade, check that the request comes from DrePilot before approving it.
 
 **Compatibility** &nbsp; Tested with the **Dreo Atom 316S (DR-HSH006S)**. Other heaters may appear, but their capabilities vary. Live controls need an internet connection and Dreo’s cloud service. No external thermometer or Home Assistant server is required.
 
@@ -74,6 +73,8 @@ swift test
 Scripts/build.sh
 open dist/DrePilot.app
 ```
+
+For the signed ZIP release, export the **Developer ID** app from Xcode after notarization. Place that exact stapled app at `dist/DrePilot.app` and run `Scripts/package-zip.sh`. It checks the version, both architectures, signature, stapled ticket and Gatekeeper assessment after extraction, then creates the SHA-256 checksum.
 
 `Scripts/package.sh` builds both architectures, creates a drag-and-drop DMG and verifies an extracted copy. It uses [uv](https://docs.astral.sh/uv/) to run a pinned version of dmgbuild. By default the app is signed locally. For a notarized distribution, set `SIGNING_IDENTITY` to a Developer ID Application identity and `NOTARY_PROFILE` to an existing notarytool Keychain profile before packaging.
 

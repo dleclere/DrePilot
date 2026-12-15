@@ -23,3 +23,10 @@ __pycache__/
 
 output/
 .playwright-cli/
+
+# Local signing material
+*.certSigningRequest
+*.p8
+*.pfx
+*.keychain-db
+*.xcarchive/
