@@ -4,6 +4,8 @@ DrePilot is an independent Mac app for controlling a Dreo heater through Dreo’
 
 ## Get started
 
+For a walkthrough with screenshots, see [How to control a Dreo heater from your Mac](https://dleclere.github.io/DrePilot/dreo-heater-mac.html). The separate [Atom 316S guide](https://dleclere.github.io/DrePilot/dreo-atom-316s-mac.html) covers the optional connection for heating activity.
+
 1. Pair your heater with Dreo Home on your phone.
 2. Launch DrePilot. Click the heat waves in the menu bar and choose **Sign In**. In earlier versions, choose **Open Window** or **Open DrePilot**. Use your Dreo email and password. For a UK or EU account, choose **Europe (UK / EU)**. **Automatic** starts with the US service.
 3. If you have multiple heaters, click the heater name in the quick panel or **Heaters** in the full window. For heaters with matching names, the last four characters of the device identifier help tell them apart. Finish or cancel a Mac timer before switching. Choose **Find heaters** in the full window to look for newly paired devices.

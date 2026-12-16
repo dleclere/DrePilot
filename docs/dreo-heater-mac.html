@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>How to control a Dreo heater from your Mac | DrePilot</title>
+  <meta name="description" content="Connect a Dreo smart space heater to your Mac with DrePilot. Switch rooms, adjust Eco mode, set a timer and add a desktop temperature widget.">
+  <meta name="robots" content="max-image-preview:large">
+  <link rel="canonical" href="https://dleclere.github.io/DrePilot/dreo-heater-mac.html">
+  <link rel="icon" href="assets/icon.png">
+  <link rel="stylesheet" href="article.css">
+  <meta property="og:title" content="How to control a Dreo heater from your Mac">
+  <meta property="og:description" content="Set up DrePilot with your Dreo Home account, choose a room and control your heater from the macOS menu bar.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://dleclere.github.io/DrePilot/dreo-heater-mac.html">
+  <meta property="og:image" content="https://dleclere.github.io/DrePilot/assets/social.png?v=1.8.4">
+  <meta property="og:image:alt" content="DrePilot’s Eco controls and a desktop temperature widget on Mac">
+  <meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<header>
+  <a href="./"><img src="assets/icon.png" alt="">DrePilot</a>
+  <nav aria-label="Main"><a href="support.html">Support</a><a href="privacy.html">Privacy</a></nav>
+</header>
+<main>
+  <nav class="trail" aria-label="Breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
+    <span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+      <a itemprop="item" href="./"><span itemprop="name">DrePilot</span></a>
+      <meta itemprop="position" content="1">
+    </span>
+    <span aria-hidden="true">›</span>
+    <span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem" aria-current="page">
+      <span itemprop="name">Dreo heater setup</span>
+      <meta itemprop="position" content="2">
+    </span>
+  </nav>
+  <h1>How to control a Dreo heater from your Mac</h1>
+  <p class="lead">Sign in to DrePilot with the Dreo Home account you use on your phone. You can then control your smart space heater from the Mac menu bar.</p>
+  <figure>
+    <a href="assets/overview.webp"><img src="assets/overview.webp" width="2260" height="1200" alt="DrePilot on a Mac showing the menu bar controls, Eco temperature dial and desktop widget"></a>
+    <figcaption>Example controls for a living room heater. The modes and settings you see depend on your model.</figcaption>
+  </figure>
+
+  <h2>1. Connect your Dreo Home account</h2>
+  <p>You’ll need a Mac running macOS 14 or later and an internet connection. Pair your heater in Dreo Home on your phone first. Check that it appears online and note its name so you can recognise it on your Mac.</p>
+  <ol>
+    <li><a href="./#setup">Download DrePilot for free</a>. Open the ZIP file, drag DrePilot into Applications and launch it.</li>
+    <li>Look for three heat waves at the top of your screen. DrePilot starts in the menu bar without opening a window or showing a Dock icon.</li>
+    <li>Click the waves and choose <strong>Sign In</strong>. Enter your Dreo Home email and password. For a UK or EU account, choose <strong>Europe (UK / EU)</strong>. For a US account, leave <strong>Automatic</strong> selected.</li>
+  </ol>
+  <p>To explore first, choose <strong>Try offline preview</strong>. You can change the sample settings without sending commands to a heater.</p>
+
+  <h2>2. Choose a room and adjust the heat</h2>
+  <p>Click the waves and check the heater name at the top. If you have several heaters, click the name to switch rooms. The menu bar and widgets follow your selection.</p>
+  <p>The switch beside the name controls power. DrePilot asks you to confirm before turning the heater on. Once it’s on and reporting a current reading, choose from the available modes.</p>
+  <ul>
+    <li><strong>Eco</strong> lets you set a target temperature with <strong>−</strong> and <strong>+</strong>. If the room reads 19°C and you set a target of 21°C, the menu bar will still show 19°C until the room warms up.</li>
+    <li><strong>Heat</strong> lets you choose a heat level. Your model might show H1, H2 and H3 or labels such as Low, Medium and High.</li>
+    <li><strong>Fan</strong> circulates air without heating.</li>
+  </ul>
+  <p>Right-click the waves and choose <strong>Advanced Controls</strong> for the full window. Under <strong>Controls</strong>, you’ll find any extra switches your heater offers, such as oscillation, panel sound or display auto-off.</p>
+
+  <h2>3. Check the temperature at a glance</h2>
+  <p>Right-click the waves, choose <strong>Settings</strong> and enable <strong>Show room temperature in menu bar</strong>. DrePilot uses the heater’s own reading, so you don’t need a separate thermometer.</p>
+  <p>To add a widget, Control-click the desktop and choose <strong>Edit Widgets</strong>. For Notification Centre, click the date and time and scroll down to <strong>Edit Widgets</strong>. Search for DrePilot and drag a widget into place.</p>
+  <figure>
+    <a href="assets/widgets.webp"><img loading="lazy" src="assets/widgets.webp" width="1760" height="922" alt="Small, medium and large DrePilot widgets showing room temperature, a timer and a 24-hour temperature chart"></a>
+    <figcaption>Check the Read time for the last update. Click the chart on the large widget to open History.</figcaption>
+  </figure>
+
+  <h2>4. Set a timer to turn the heater off</h2>
+  <p>Open <strong>Advanced Controls → Timer &amp; alerts</strong> and choose a duration. The name on the start button tells you which device will handle the countdown.</p>
+  <ul>
+    <li><strong>Start Mac timer</strong> schedules a request to switch off. Keep DrePilot running and signed in, with your Mac awake and online. Finish or cancel this timer before switching rooms.</li>
+    <li><strong>Start heater timer</strong>, when available, sends the countdown to the heater. Wait for the heater to confirm it.</li>
+  </ul>
+  <p><strong>Quitting DrePilot cancels a Mac timer and leaves the heater’s power setting unchanged.</strong> If a change is unconfirmed, check the heater directly.</p>
+
+  <h2>What if a heater or setting is missing?</h2>
+  <p><strong>Heater missing?</strong> Check that the heater is online in Dreo Home and that you used the same account and region on your Mac. Right-click the waves and choose <strong>Refresh</strong>. If you just paired a heater, open <strong>Advanced Controls</strong> and select <strong>Find heaters</strong>.</p>
+  <p><strong>No temperature buttons?</strong> Check that the heater is on and Eco is selected. The buttons appear when the heater reports a target and its temperature range. A fixed heat level won’t show them.</p>
+  <p><strong>Looking for the orange waves?</strong> The extra connection for heating activity is currently available on the Atom 316S (DR-HSH006S). Follow the <a href="dreo-atom-316s-mac.html">Atom 316S guide</a> to enable it. You can use the standard controls on other models without that second sign-in.</p>
+  <p>For more help, visit <a href="support.html">DrePilot support</a> or read the <a href="https://github.com/dleclere/DrePilot/blob/main/Documentation/Guide.md">full user guide</a>.</p>
+</main>
+<footer><span>DrePilot is independent of Dreo.</span><a href="https://github.com/dleclere/DrePilot">DrePilot on GitHub</a></footer>
+</body>
+</html>

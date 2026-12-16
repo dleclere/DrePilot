@@ -32,7 +32,10 @@ DrePilot is a free, open-source macOS app for checking room temperature, adjusti
 3. Click the **three heat waves** in the menu bar and choose **Sign In**. DrePilot starts in the menu bar without a window or Dock icon.
 4. Choose **Try offline preview** to explore with simulated readings, or sign in with the Dreo account you used to pair your heater. For UK accounts, choose **Europe (UK / EU)**.
 
-**Dreo Atom 316S (DR-HSH006S)** &nbsp; Follow the [Mac setup guide](https://dleclere.github.io/DrePilot/dreo-atom-316s-mac.html) to connect Dreo Home, read the orange heating indicator and add a temperature widget.
+### Illustrated setup guides
+
+- [Control a Dreo smart heater from your Mac](https://dleclere.github.io/DrePilot/dreo-heater-mac.html) — connect your account, switch rooms, adjust the heat, set timers and add widgets.
+- [Set up the Dreo Atom 316S (DR-HSH006S)](https://dleclere.github.io/DrePilot/dreo-atom-316s-mac.html) — enable the extra Dreo Home connection for the orange heating indicator.
 
 **Upgrading from 1.7.0?** The signing identity changed in 1.7.1. macOS may ask for permission to restore each saved Dreo session from Keychain. Check that the request comes from DrePilot before approving it. If your readings are already updating, no action is needed.
 
@@ -58,14 +61,14 @@ If you installed DrePilot in your personal Applications folder, use `~/Applicati
 
 </details>
 
-**Compatibility** &nbsp; Tested with the **Dreo Atom 316S (DR-HSH006S)**. Other heaters may appear, but their capabilities vary. Live controls need an internet connection and Dreo’s cloud service. No external thermometer or Home Assistant server is required.
+**Compatibility** &nbsp; DrePilot finds smart heaters paired with your Dreo Home account. Available modes and switches depend on the model and firmware. Tested with the **Dreo Atom 316S (DR-HSH006S)**. Live controls need an internet connection and Dreo’s cloud service. No external thermometer or Home Assistant server is required.
 
 ## What you can do
 
 | Feature | How it works |
 | --- | --- |
 | Menu bar controls | Click the icon for the quick heater panel. See the room temperature, adjust the Eco target or turn off the heater. Switch between Eco, heat levels and Fan, and adjust supported fan speeds directly in the panel. Starting the heater requires confirmation. |
-| Heating indicator | The waves turn orange when the heater reports an active element. They return to neutral when the element rests or the reading gets stale. |
+| Heating indicator | On the Atom 316S, connect Dreo Home to turn the waves orange when the heater reports an active element. They return to neutral when the element rests or the reading gets stale. |
 | Full controls | Choose Eco, H1–H3 or fan only. Adjust the target in whole degrees Celsius or fine 1°F steps. Changes appear immediately and roll back on failure. |
 | Timers and alerts | Set a supported heater countdown or a Mac timer. Enable alerts for a rapid temperature drop or a cold room. |
 | Local history | Explore up to seven days of readings on your Mac. Compare them with an optional Home Assistant sensor, web feed or file. |

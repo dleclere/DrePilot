@@ -145,7 +145,7 @@
         <button data-image="preview" data-alt="DrePilot Controls with the 21.1°C Eco dial, heat levels and child lock" aria-pressed="true"><span>01</span>Heater controls<p>Set an Eco target, choose a heat level or switch to Fan. If a change fails, DrePilot restores the last confirmed setting.</p></button>
         <button data-image="history" data-alt="History in Dark Mode comparing the room, Eco target and thermometer over 24 hours" aria-pressed="false"><span>02</span>Temperature history<p>Explore up to seven days of readings saved on your Mac. Compare the room with your target or an optional thermometer.</p></button>
         <button data-image="comfort" data-alt="Timer and alerts with a 30-minute heater countdown, a thermometer and two Mac alerts" aria-pressed="false"><span>03</span>Timers &amp; alerts<p>Set a sleep timer or get a Mac alert when the room cools quickly. A Mac timer needs an awake, online Mac with DrePilot running.</p></button>
-        <button data-image="device" data-alt="Device settings and diagnostics showing the Dreo Home connection, calibration and active heating element" aria-pressed="false"><span>04</span>Heating activity<p>Connect Dreo Home in Device. The waves turn orange when the heater reports an active element. An idle or stale reading keeps them neutral.</p></button>
+        <button data-image="device" data-alt="Device settings and diagnostics showing the Dreo Home connection, calibration and active heating element" aria-pressed="false"><span>04</span>Heating activity<p>On the Atom 316S, connect Dreo Home in Device. The waves turn orange when the element is active and stay neutral when it’s idle or the reading is stale.</p></button>
       </div>
     </div>
   </section>
@@ -182,7 +182,7 @@
       <ol>
         <li><h3>Install the app</h3><p>Download the <a href="https://github.com/dleclere/DrePilot/releases/download/v1.8.4/DrePilot-1.8.4.zip">DrePilot ZIP</a>, unzip it if needed and drag DrePilot into Applications. Open it from there.</p></li>
         <li><h3>Find the waves</h3><p>Click the three heat waves in your menu bar. Choose <strong>Sign In</strong> to try the offline preview or connect the Dreo account linked to your heater.</p></li>
-        <li><h3>Make it yours</h3><p>Right-click the waves for <strong>Settings</strong> or <strong>Advanced Controls</strong>. To show heating activity, choose <strong>Device → Connect Dreo Home</strong>.</p></li>
+        <li><h3>Make it yours</h3><p>Right-click the waves for <strong>Settings</strong> or <strong>Advanced Controls</strong>.</p><a class="text-link" href="dreo-heater-mac.html">Dreo heater setup guide →</a></li>
       </ol>
       <p class="notice"><strong>Signed and notarized</strong> &nbsp; DrePilot is signed with an Apple Developer ID and notarized by Apple. You can verify your ZIP against the <a href="https://github.com/dleclere/DrePilot/releases/tag/v1.8.4">published SHA-256 checksum</a>.</p>
     </div>
@@ -190,9 +190,9 @@
   <section class="wrap faq" id="faq">
     <div><span class="eyebrow">FAQ</span><h2>Good to know.</h2><a class="text-link" href="https://github.com/dleclere/DrePilot/blob/main/Documentation/Guide.md">Read the user guide <svg class="ico small"><use href="#arrow"/></svg></a></div>
     <div>
-      <details open><summary>Which heaters work with DrePilot?</summary><p>DrePilot was built and tested with the Dreo Atom 316S (DR-HSH006S). Other Dreo heaters may appear, but compatibility and features can vary by model and firmware.</p><p><a class="text-link" href="dreo-atom-316s-mac.html">Set up the Atom 316S on your Mac →</a></p></details>
+      <details open><summary>Which heaters work with DrePilot?</summary><p>DrePilot uses your Dreo Home account to find smart space heaters. Modes and controls vary by model and firmware. We’ve tested the Dreo Atom 316S (DR-HSH006S).</p><p><a class="text-link" href="dreo-heater-mac.html">Set up a Dreo heater on your Mac →</a></p><p><a class="text-link" href="dreo-atom-316s-mac.html">Connect the Atom 316S for heating activity →</a></p></details>
       <details><summary>Do I need a Dreo account?</summary><p>Yes, for a real heater. Pair it in Dreo Home first. DrePilot uses Dreo’s cloud. You can explore the app without an account in offline preview. The demo on this page uses simulated readings and never connects to a heater.</p></details>
-      <details><summary>Why is the icon sometimes grey?</summary><p>Eco mode can be on while the element rests. The orange icon requires a recent activity report from the optional Dreo Home connection. Cloud updates can take a moment.</p></details>
+      <details><summary>Why is the icon sometimes grey?</summary><p>Eco mode can be on while the element rests. The orange icon requires a recent activity report from the optional Dreo Home connection, currently available on the Atom 316S. Cloud updates can take a moment.</p></details>
       <details><summary>Where is my data stored?</summary><p>DrePilot saves temperature history on your Mac. It can remember session tokens in Keychain if you choose. It doesn’t save your password. Clearing history in the app removes saved readings for that heater.</p></details>
       <details><summary>Does quitting turn the heater off?</summary><p>No. A confirmed heater timer runs on the device. Quitting cancels a Mac timer. Stay present, check the heater itself and follow its manual.</p></details>
     </div>
