@@ -27,6 +27,7 @@ private final class FakeDreo: Transport {
         }
         switch request.url?.path {
         case "/api/oauth/login": return try success(["access_token": "example:EU"])
+        case "/api/v2/device/list": return try success([])
         case "/api/device/list":
             return try success([["deviceSn": "heater-1", "model": "DR-HSH006S", "deviceType": "heater",
                                  "config": PreviewHeater().device.config] as Object])
@@ -57,7 +58,7 @@ final class ControllerTests: XCTestCase {
     func testLoginIsReadOnlyAndChangesComeFromReadback() async throws {
         let transport = FakeDreo()
         let model = await connect(transport)
-        XCTAssertEqual(transport.requests.map { $0.url?.path }, ["/api/oauth/login", "/api/device/list", "/api/device/state"])
+        XCTAssertEqual(transport.requests.map { $0.url?.path }, ["/api/oauth/login", "/api/device/list", "/api/v2/device/list", "/api/device/state"])
         XCTAssertEqual(transport.requests.last?.url?.host, "open-api-eu.dreo-tech.com")
         XCTAssertEqual(model.reading?.target, 20)
         await model.send(.target(23), for: "different-device")
@@ -158,7 +159,7 @@ final class ControllerTests: XCTestCase {
         await model.refresh()
         XCTAssertEqual(model.menuTooltip(at: Date()), "\(r.device.name) · Offline")
         model.leave()
-        XCTAssertEqual(model.menuTooltip(at: Date()), "Heater controls")
+        XCTAssertEqual(model.menuTooltip(at: Date()), "DrePilot controls")
         model.startPreview()
         XCTAssertEqual(model.menuTooltip(at: Date()), "Offline preview")
         XCTAssertTrue(transport.writes.isEmpty)

@@ -9,7 +9,7 @@ struct Adjustment: Identifiable {
         case home(HomeAction)
     }
     enum Setting: Equatable {
-        case power, target, mode, toggle(String), fan, calibration, detection, timer
+        case power, target, mode, toggle(String), fan, swing, calibration, detection, timer
     }
 
     let id = UUID()
@@ -23,6 +23,8 @@ struct Adjustment: Identifiable {
             switch change.action {
             case .power: return .power
             case .mode: return .mode
+            case .fanSpeed: return .fan
+            case .swing: return .swing
             case .target, .nativeTarget: return .target
             case .toggle(let field, _): return .toggle(field)
             }

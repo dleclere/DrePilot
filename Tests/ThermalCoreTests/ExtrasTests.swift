@@ -47,6 +47,7 @@ final class FixtureService: Transport {
                 return try wrap(["access_token":"example-mobile", "region":"EU"])
             }
             return try wrap(["access_token":"example-open:EU"])
+        case "/api/v2/device/list": return try wrap([])
         case "/api/device/list":
             return try wrap(heaterIDs.map { id in
                 ["model": "DR-HSH006S", "deviceSn": id, "config": PreviewHeater(nativeFahrenheit: true).device.config] as Object
@@ -241,7 +242,7 @@ final class ExtrasTests: XCTestCase {
             XCTAssertTrue(model.signedIn)
             XCTAssertNotNil(model.homeError)
             XCTAssertTrue(fake.sent.isEmpty)
-            if i == 0 { XCTAssertEqual(fake.requests.count, 4) }
+            if i == 0 { XCTAssertEqual(fake.requests.count, 5) }
         }
     }
 

@@ -55,8 +55,12 @@ final class ControlsWindow: NSWindow, NSToolbarDelegate {
         guard toolbar != nil else { return }
         let representation: NSToolbarItemGroup.ControlRepresentation = compact ? .collapsed : .expanded
         if pages.controlRepresentation != representation { pages.controlRepresentation = representation }
-        let label = compact ? model.page.rawValue : "View"
+        let label = compact ? title(for: model.page) : "View"
         if pages.label != label { pages.label = label }
+    }
+
+    private func title(for page: Page) -> String {
+        page == .comfort && model.selected?.isFan == true ? "Timer" : page.rawValue
     }
 
     private func updateToolbar() {
@@ -72,6 +76,13 @@ final class ControlsWindow: NSWindow, NSToolbarDelegate {
             toolbar = bar
         }
         let selected = Page.allCases.firstIndex(of: model.page) ?? 0
+        for (index, item) in pages.subitems.enumerated() {
+            let name = title(for: Page.allCases[index])
+            if item.label != name {
+                item.label = name
+                item.toolTip = "\(name) (⌘\(index + 1))"
+            }
+        }
         if pages.selectedIndex != selected { pages.selectedIndex = selected }
         adaptNavigation()
         pages.isEnabled = model.reading != nil
@@ -100,8 +111,8 @@ final class ControlsWindow: NSWindow, NSToolbarDelegate {
             return pages
         case Self.refreshID:
             refreshItem.label = "Refresh"
-            refreshItem.toolTip = "Refresh heater (⌘R)"
-            refreshItem.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: "Refresh heater")
+            refreshItem.toolTip = "Refresh device (⌘R)"
+            refreshItem.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: "Refresh device")
             refreshItem.target = self
             refreshItem.action = #selector(refresh)
             refreshItem.autovalidates = false

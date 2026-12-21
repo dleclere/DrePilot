@@ -30,6 +30,9 @@ struct WidgetReading: Codable, Equatable {
     let history: [Point]
     // Snapshots from older releases have no source. Never guess which it was.
     var timerSource: TimerSource?
+    // Absent in older heater snapshots.
+    var isFan: Bool? = nil
+    var fanSpeed: Int? = nil
 
     var expires: Date { date.addingTimeInterval(Self.lifetime) }
     func isFresh(at now: Date) -> Bool { date <= now && now < expires }

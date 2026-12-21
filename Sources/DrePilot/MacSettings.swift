@@ -5,7 +5,7 @@ enum DrePilotLinks {
     static let support = URL(string: "https://dleclere.github.io/DrePilot/support.html")!
 }
 
-/// Keep Mac preferences independent of the selected heater's capabilities.
+/// Keep Mac preferences independent of the selected device's capabilities.
 /// Changes take effect immediately using the same preferences as the controls.
 struct MacSettings: View {
     @ObservedObject var model: Controller
@@ -23,7 +23,9 @@ struct MacSettings: View {
                 LoginItemToggle().disabled(model.demo)
                 Toggle("Show room temperature in menu bar", isOn: $model.showMenuTemperature)
                     .disabled(model.demo)
-                Toggle("Warm dial glow when powered on", isOn: $model.glow)
+                if model.selected?.isFan != true {
+                    Toggle("Warm dial glow when powered on", isOn: $model.glow)
+                }
                 HStack {
                     Link("Privacy Policy", destination: DrePilotLinks.privacy)
                     Spacer()
@@ -61,7 +63,7 @@ struct MacSettings: View {
             if model.signedIn && !model.demo {
                 Section("Account") {
                     LabeledContent("Dreo region", value: model.region)
-                    LabeledContent("Heater", value: model.selected.map(model.heaterName) ?? "No heater selected")
+                    LabeledContent("Device", value: model.selected.map(model.heaterName) ?? "No device selected")
                     if model.autoRenewalEnabled {
                         Button("Turn Off Automatic Renewal") { model.disableRenewal() }
                             .disabled(model.inUse)
@@ -72,7 +74,7 @@ struct MacSettings: View {
             } else {
                 Text(model.demo
                     ? "Preview uses simulated readings. Changes here won’t affect your saved settings."
-                    : "Sign in to see your heater’s room temperature in the menu bar.")
+                    : "Sign in to control a Dreo heater or fan from the menu bar.")
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -88,7 +90,7 @@ struct MacSettings: View {
                 dismiss()
             }
         } message: {
-            Text("The heater will keep its current settings.")
+            Text("The device will keep its current settings.")
         }
     }
 

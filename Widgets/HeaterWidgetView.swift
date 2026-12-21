@@ -21,15 +21,17 @@ struct HeaterWidgetView: View {
 
     private var compact: Bool { family == .systemSmall }
     private var large: Bool { family == .systemLarge }
+    private var isFan: Bool { entry.reading?.isFan == true }
     private var accent: Color {
         guard rendering == .fullColor else { return .primary }
+        if isFan { return scheme == .dark ? .cyan : .blue }
         return scheme == .dark ? Color(red: 1, green: 0.65, blue: 0.38) : Color(red: 0.69, green: 0.25, blue: 0.07)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: large ? 12 : 5) {
             HStack(spacing: 5) {
-                Image(systemName: "heater.vertical.fill").foregroundStyle(accent)
+                Image(systemName: isFan ? "fan.fill" : "heater.vertical.fill").foregroundStyle(accent)
                     .widgetAccentable().accessibilityHidden(true)
                 Text(entry.reading?.name ?? "DrePilot").font(.headline).lineLimit(1)
                 Spacer(minLength: 0)
@@ -45,11 +47,11 @@ struct HeaterWidgetView: View {
                 if !reading.isFresh(at: entry.date) {
                     message("Reading expired", detail: "Open DrePilot to refresh.", icon: "clock.arrow.circlepath")
                 } else if reading.status == .offline || reading.status == .unavailable {
-                    message(reading.status == .offline ? "Heater offline" : "No reading",
+                    message(reading.status == .offline ? "Device offline" : "No reading",
                             detail: "Open DrePilot to check.", icon: "wifi.slash")
                 } else {
                     values(reading)
-                    if large {
+                    if large && (!isFan || !reading.history.isEmpty) {
                         Divider()
                         Link(destination: WidgetRoute.history.url) {
                             history(reading)
@@ -57,7 +59,7 @@ struct HeaterWidgetView: View {
                     }
                 }
             } else {
-                message("Open DrePilot", detail: "Connect a heater to see readings.", icon: "heater.vertical")
+                message("Open DrePilot", detail: "Connect a device to see readings.", icon: "heater.vertical")
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -73,8 +75,30 @@ struct HeaterWidgetView: View {
     }
 
     @ViewBuilder private func values(_ r: WidgetReading) -> some View {
-        let mode = r.status == .standby ? "Standby" : r.mode ?? "Power unknown"
-        let detail = r.target.map(temperature) ?? r.fan.map { "F" + String($0) }
+        let mode = r.status == .standby ? "Standby" : r.mode ?? (r.status == .on ? "On" : "Power unknown")
+        if isFan {
+            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(r.status == .on ? "Fan speed" : "Power").font(.caption).foregroundStyle(.secondary)
+                Text(r.status == .on ? r.fanSpeed.map(String.init) ?? "—" : mode)
+                    .font(.system(size: compact ? 32 : 38, weight: .medium, design: .rounded))
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
+                if r.status == .on {
+                    Text([mode, r.room.map(temperature)].compactMap { $0 }.joined(separator: " · "))
+                        .font(.callout.weight(.semibold)).foregroundStyle(accent).widgetAccentable()
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }.accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
+            Label("Read " + r.date.formatted(date: .omitted, time: .shortened), systemImage: "clock")
+                .font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
+        } else {
+            heaterValues(r, mode: mode)
+        }
+    }
+
+    @ViewBuilder private func heaterValues(_ r: WidgetReading, mode: String) -> some View {
+        let detail = r.target.map(temperature) ?? r.fanSpeed.map { "Speed " + String($0) } ?? r.fan.map { "F" + String($0) }
         Spacer(minLength: 0)
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
@@ -86,7 +110,7 @@ struct HeaterWidgetView: View {
             if !compact {
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: 3) {
-                    Text(r.target != nil ? "Eco target" : r.fan != nil ? "Fan speed" : "Mode")
+                    Text(r.target != nil ? "Eco target" : (r.fan != nil || r.fanSpeed != nil) ? "Fan speed" : "Mode")
                         .font(.caption).foregroundStyle(.secondary)
                     Text(detail ?? mode).font(.title2.weight(.semibold))
                         .lineLimit(1).minimumScaleFactor(0.75).foregroundStyle(accent).widgetAccentable()

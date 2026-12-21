@@ -4,43 +4,43 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="google-site-verification" content="uOmWmzV-S20U5agNonNe30vLQ3m0d32EcAzRVmK55_k">
-  <title>DrePilot — Free Dreo heater app for the Mac menu bar</title>
-  <meta name="description" content="Control your Dreo space heater from the Mac menu bar with DrePilot. Adjust Eco mode, see heating activity and add a temperature widget. Tested on the Atom 316S.">
+  <title>DrePilot — Dreo heater and fan controls for Mac</title>
+  <meta name="description" content="Control Dreo smart heaters and fans from the Mac menu bar. Adjust Eco temperature, fan speed and oscillation, and see device readings in desktop widgets.">
   <meta name="robots" content="max-image-preview:large">
   <meta name="theme-color" content="#fffbf5">
   <link rel="canonical" href="https://dleclere.github.io/DrePilot/">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
-  <meta property="og:title" content="DrePilot — Your Dreo heater, one click away">
-  <meta property="og:description" content="A free, open-source Mac app for Dreo space heaters. Adjust Eco mode from the menu bar and see the room temperature on your desktop.">
+  <meta property="og:title" content="DrePilot — Your Dreo heater and fan on Mac">
+  <meta property="og:description" content="A free, open-source Mac app for Dreo smart heaters and fans. Change the Eco target, set fan speed or switch devices from the menu bar.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://dleclere.github.io/DrePilot/">
   <meta property="og:image" content="https://dleclere.github.io/DrePilot/assets/social.png?v=1.8.4">
   <meta property="og:image:alt" content="DrePilot’s Eco menu and a desktop temperature widget on Mac">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="style.css?v=1.8.4">
+  <link rel="stylesheet" href="style.css?v=1.9.0">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "@id": "https://dleclere.github.io/DrePilot/#app",
     "name": "DrePilot",
-    "description": "Free, open-source Mac menu bar app for controlling Dreo space heaters, tested with the Dreo Atom 316S (DR-HSH006S).",
-    "softwareVersion": "1.8.4",
+    "description": "Free, open-source Mac menu bar app for controlling Dreo smart heaters and fans. Physical hardware testing covered the Dreo Atom 316S (DR-HSH006S).",
+    "softwareVersion": "1.9.0",
     "operatingSystem": "macOS 14 or later",
     "applicationCategory": "UtilitiesApplication",
     "url": "https://dleclere.github.io/DrePilot/",
     "sameAs": "https://github.com/dleclere/DrePilot",
     "image": "https://dleclere.github.io/DrePilot/assets/icon.png",
-    "screenshot": "https://dleclere.github.io/DrePilot/assets/overview.webp",
+    "screenshot": ["https://dleclere.github.io/DrePilot/assets/overview.webp", "https://dleclere.github.io/DrePilot/assets/tower-fan.png"],
     "softwareHelp": {"@type": "WebPage", "url": "https://dleclere.github.io/DrePilot/support.html"},
-    "downloadUrl": "https://github.com/dleclere/DrePilot/releases/download/v1.8.4/DrePilot-1.8.4.zip",
+    "downloadUrl": "https://github.com/dleclere/DrePilot/releases/download/v1.9.0/DrePilot-1.9.0.zip",
     "license": "https://github.com/dleclere/DrePilot/blob/main/LICENSE",
     "isAccessibleForFree": true,
     "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
   }
   </script>
-  <script src="site.js?v=1.8.4" defer></script>
+  <script src="site.js?v=1.9.0" defer></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -52,22 +52,22 @@
 </svg>
 <header class="wrap">
   <a class="brand" href="./"><img src="assets/icon.png" width="46" height="46" alt="">DrePilot</a>
-  <nav aria-label="Main"><a href="#features">Screenshots</a><a href="#widgets">Widgets</a><a href="#setup">Installation</a><a href="#faq">FAQ</a></nav>
+  <nav aria-label="Main"><a href="#features">Screenshots</a><a href="dreo-fan-mac.html">Fan guide</a><a href="#widgets">Widgets</a><a href="#setup">Installation</a><a href="#faq">FAQ</a></nav>
   <a class="repo" href="https://github.com/dleclere/DrePilot"><svg class="ico"><use href="#github"/></svg>GitHub<svg class="ico small"><use href="#arrow"/></svg></a>
 </header>
 <main>
   <section class="hero wrap" aria-labelledby="intro">
     <div class="pitch">
-      <a class="version" href="https://github.com/dleclere/DrePilot/releases/tag/v1.8.4"><span></span>DrePilot 1.8.4 for macOS <svg class="ico small"><use href="#arrow"/></svg></a>
-      <h1 id="intro">Your heater,<br><em>one click away.</em></h1>
-      <p>DrePilot is a free, open-source Mac app for Dreo space heaters. Adjust the heat from the menu bar and see the room temperature on your desktop.</p>
+      <a class="version" href="https://github.com/dleclere/DrePilot/releases/tag/v1.9.0"><span></span>DrePilot 1.9.0 for macOS <svg class="ico small"><use href="#arrow"/></svg></a>
+      <h1 id="intro">Your heater and fan,<br><em>one click away.</em></h1>
+      <p>DrePilot is a free, open-source Mac app for Dreo smart heaters and fans. Switch devices, change the Eco target or adjust fan speed from the menu bar.</p>
       <div class="actions">
-        <a class="button" href="https://github.com/dleclere/DrePilot/releases/download/v1.8.4/DrePilot-1.8.4.zip"><svg class="ico"><use href="#down"/></svg>Download for Mac</a>
+        <a class="button" href="https://github.com/dleclere/DrePilot/releases/download/v1.9.0/DrePilot-1.9.0.zip"><svg class="ico"><use href="#down"/></svg>Download for Mac</a>
         <a class="text-link" href="#setup">How to install <span>↓</span></a>
       </div>
       <div class="requirements">macOS 14 or later <b>·</b> Apple silicon &amp; Intel <b>·</b> Free</div>
     </div>
-    <div id="demo" class="desktop" aria-label="Interactive menu bar demo" role="group">
+    <div id="demo" class="desktop" aria-label="Interactive heater menu bar demo" role="group">
       <div class="bar">
         <button class="indicator" aria-label="Toggle demo panel" aria-expanded="true" aria-controls="panel">19.4°C <svg><use href="#waves"/></svg></button>
         <svg viewBox="0 0 29 14" aria-hidden="true"><rect x="1" y="1" width="24" height="12" rx="3" fill="none" stroke="currentColor" opacity=".7"/><rect x="3" y="3" width="17" height="8" rx="1.2"/><path d="M27 5q3 2 0 4z"/></svg>
@@ -79,7 +79,7 @@
       <div class="demo-area">
         <div class="panel" id="panel">
           <div class="room">
-            <strong>Living room</strong><span>Demo</span>
+            <strong>Living room</strong><span>Heater demo</span>
             <button id="toggle" role="switch" aria-label="Demo heater power" aria-checked="true"></button>
           </div>
           <div class="temperature">Room 19.4°C <span id="mode" aria-live="polite">Heating</span></div>
@@ -105,24 +105,37 @@
             <button id="close">Close</button>
           </div>
         </div>
-        <button id="reopen" hidden>Open menu bar demo</button>
+        <button id="reopen" hidden>Open heater demo</button>
       </div>
       <p class="try" id="hint">Try a mode or adjust the target</p>
     </div>
   </section>
-  <section id="features" class="wrap tour" aria-labelledby="menu-heading">
+  <section id="features" class="wrap tour fan-tour" aria-labelledby="fan-heading">
+    <div class="showcase">
+      <div class="fan-copy">
+        <h2 id="fan-heading">Control your fan from the Mac menu bar.</h2>
+        <p>Switch to a standalone fan in <strong>Devices</strong>. Click the fan icon to change speed, pick a preset or adjust oscillation when your model offers it.</p>
+        <p>Use the slider in <strong>Advanced Controls</strong> to move through several speed levels at once. Try the 12-speed tower fan in the app’s offline preview.</p>
+        <a class="text-link" href="dreo-fan-mac.html">Dreo fan setup guide <svg class="ico small" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <figure>
+        <a class="window shot" href="assets/tower-fan.png" aria-label="Enlarge the tower fan screenshot"><img loading="lazy" src="assets/tower-fan.png" width="1720" height="1220" alt="DrePilot Advanced Controls for the simulated Bedroom fan, showing fan speed, presets and oscillation"></a>
+        <figcaption class="sample-note">Simulated 12-speed tower fan in offline preview.</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="wrap tour" aria-labelledby="menu-heading">
     <div class="tour-intro">
-      <span class="eyebrow">DrePilot 1.8.4 for Mac</span>
-      <h2 id="menu-heading">From the menu bar.</h2>
+      <h2 id="menu-heading">Change the heat from the menu bar.</h2>
       <p>Click the waves to change the heat. Right-click for more options.</p>
     </div>
     <div class="menu-shots">
       <figure>
         <a class="shot" href="assets/menu.webp" aria-label="Enlarge the Eco controls"><img class="status-shot" src="assets/menu-heating.webp" width="154" height="44" alt="Menu bar temperature and orange heat waves"><img src="assets/menu.webp" width="616" height="302" alt="Living room at 19.4°C with active heating, Eco selected and a target of 21.1°C"></a>
-        <figcaption><h3>Adjust the target</h3><p>Pick a room, switch the heater on or off, or nudge the Eco target with − and +.</p></figcaption>
+        <figcaption><h3>Adjust the target</h3><p>Pick a device, switch the heater on or off, or nudge the Eco target with − and +.</p></figcaption>
       </figure>
       <figure>
-        <a class="shot" href="assets/menu-fan.webp" aria-label="Enlarge the fan controls"><img src="assets/menu-fan.webp" width="616" height="290" alt="Dark Mode quick panel with Fan selected and speed F2 active"></a>
+        <a class="shot" href="assets/menu-fan.webp" aria-label="Enlarge the heater’s fan-only controls"><img src="assets/menu-fan.webp" width="616" height="290" alt="Dark Mode quick panel with Fan selected and speed F2 active"></a>
         <figcaption><h3>Switch modes</h3><p>Choose Eco, H1, H2, H3 or Fan. Pick a fan speed when your heater supports it.</p></figcaption>
       </figure>
       <figure>
@@ -155,9 +168,9 @@
       <h2 id="widgets-heading">On your desktop or in Notification Centre.</h2>
       <p>Open DrePilot once, then choose <strong>Edit Widgets</strong> and search for DrePilot.</p>
       <ul>
-        <li><strong>Small</strong> shows the room temperature and mode.</li>
-        <li><strong>Medium</strong> adds the timer and shows whether the Mac or heater runs it.</li>
-        <li><strong>Large</strong> adds a 24-hour chart. Click it to open History.</li>
+        <li><strong>Small</strong> shows the selected device’s mode, room reading and Eco target or fan speed when available.</li>
+        <li><strong>Medium</strong> adds an active timer and its source.</li>
+        <li><strong>Large</strong> adds a 24-hour chart when temperature history is available. Click it to open History.</li>
       </ul>
       <p>Check the <strong>Read</strong> time for the last confirmed reading. macOS schedules widget updates.</p>
     </div>
@@ -180,20 +193,20 @@
       <span class="eyebrow">Installation</span>
       <h2>Get started in three steps.</h2>
       <ol>
-        <li><h3>Install the app</h3><p>Download the <a href="https://github.com/dleclere/DrePilot/releases/download/v1.8.4/DrePilot-1.8.4.zip">DrePilot ZIP</a>, unzip it if needed and drag DrePilot into Applications. Open it from there.</p></li>
-        <li><h3>Find the waves</h3><p>Click the three heat waves in your menu bar. Choose <strong>Sign In</strong> to try the offline preview or connect the Dreo account linked to your heater.</p></li>
-        <li><h3>Make it yours</h3><p>Right-click the waves for <strong>Settings</strong> or <strong>Advanced Controls</strong>.</p><a class="text-link" href="dreo-heater-mac.html">Dreo heater setup guide →</a></li>
+        <li><h3>Install the app</h3><p>Download the <a href="https://github.com/dleclere/DrePilot/releases/download/v1.9.0/DrePilot-1.9.0.zip">DrePilot ZIP</a>, unzip it if needed and drag DrePilot into Applications. Open it from there.</p></li>
+        <li><h3>Find the waves</h3><p>Click the three heat waves in your menu bar. Choose <strong>Sign In</strong> to try the offline preview or connect the Dreo account linked to your heater or fan.</p></li>
+        <li><h3>Choose your device</h3><p>Right-click the icon for <strong>Advanced Controls</strong>. Use <strong>Devices</strong> to switch between paired heaters and fans.</p><a class="text-link" href="dreo-heater-mac.html">Dreo heater setup guide →</a><a class="text-link" href="dreo-fan-mac.html">Dreo fan setup guide →</a></li>
       </ol>
-      <p class="notice"><strong>Signed and notarized</strong> &nbsp; DrePilot is signed with an Apple Developer ID and notarized by Apple. You can verify your ZIP against the <a href="https://github.com/dleclere/DrePilot/releases/tag/v1.8.4">published SHA-256 checksum</a>.</p>
+      <p class="notice"><strong>Signed and notarized</strong> &nbsp; DrePilot is signed with an Apple Developer ID and notarized by Apple. You can verify your ZIP against the <a href="https://github.com/dleclere/DrePilot/releases/download/v1.9.0/DrePilot-1.9.0.zip.sha256">published SHA-256 checksum</a>.</p>
     </div>
   </section>
   <section class="wrap faq" id="faq">
     <div><span class="eyebrow">FAQ</span><h2>Good to know.</h2><a class="text-link" href="https://github.com/dleclere/DrePilot/blob/main/Documentation/Guide.md">Read the user guide <svg class="ico small"><use href="#arrow"/></svg></a></div>
     <div>
-      <details open><summary>Which heaters work with DrePilot?</summary><p>DrePilot uses your Dreo Home account to find smart space heaters. Modes and controls vary by model and firmware. We’ve tested the Dreo Atom 316S (DR-HSH006S).</p><p><a class="text-link" href="dreo-heater-mac.html">Set up a Dreo heater on your Mac →</a></p><p><a class="text-link" href="dreo-atom-316s-mac.html">Connect the Atom 316S for heating activity →</a></p></details>
-      <details><summary>Do I need a Dreo account?</summary><p>Yes, for a real heater. Pair it in Dreo Home first. DrePilot uses Dreo’s cloud. You can explore the app without an account in offline preview. The demo on this page uses simulated readings and never connects to a heater.</p></details>
+      <details open><summary>Which heaters and fans work with DrePilot?</summary><p>DrePilot finds devices that Dreo exposes through its cloud integration. We tested the Dreo Atom 316S heater (DR-HSH006S) on physical hardware. Fan controls were checked with simulated profiles. Available controls vary by model and firmware.</p><p><a class="text-link" href="dreo-heater-mac.html">Set up a Dreo heater on your Mac →</a></p><p><a class="text-link" href="dreo-atom-316s-mac.html">Connect the Atom 316S for heating activity →</a></p><p><a class="text-link" href="dreo-fan-mac.html#compatibility">See which fan controls DrePilot can show →</a></p></details>
+      <details><summary>Do I need a Dreo account?</summary><p>Yes, for live controls. Pair your device in Dreo Home first. DrePilot uses Dreo’s cloud. You can explore a heater and a fan without an account in the app’s offline preview. The heater demo on this page is also simulated.</p></details>
       <details><summary>Why is the icon sometimes grey?</summary><p>Eco mode can be on while the element rests. The orange icon requires a recent activity report from the optional Dreo Home connection, currently available on the Atom 316S. Cloud updates can take a moment.</p></details>
-      <details><summary>Where is my data stored?</summary><p>DrePilot saves temperature history on your Mac. It can remember session tokens in Keychain if you choose. It doesn’t save your password. Clearing history in the app removes saved readings for that heater.</p></details>
+      <details><summary>Where is my data stored?</summary><p>DrePilot saves temperature history on your Mac. It can remember session tokens in Keychain if you choose. It doesn’t save your password. Clearing history in the app removes saved readings for the selected device.</p></details>
       <details><summary>Does quitting turn the heater off?</summary><p>No. A confirmed heater timer runs on the device. Quitting cancels a Mac timer. Stay present, check the heater itself and follow its manual.</p></details>
     </div>
   </section>

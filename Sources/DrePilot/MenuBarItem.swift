@@ -24,7 +24,7 @@ import Combine
         button?.target = self
         button?.action = #selector(handleClick)
         button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        button?.setAccessibilityHelp("Click for heater controls. Control-click for Advanced Controls and Settings.")
+        button?.setAccessibilityHelp("Click for quick controls. Control-click for Advanced Controls and Settings.")
         button?.setAccessibilityCustomActions([
             NSAccessibilityCustomAction(name: "Show commands") { [weak self] in
                 self?.showCommands()
@@ -124,7 +124,12 @@ import Combine
         let active = model.menuHeating(at: now)
         let text = model.menuTemperature ?? ""
         let differentiate = NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor
-        let icon = active ? (differentiate ? Self.flame : Self.orangeWaves) : Self.waves
+        let icon: NSImage?
+        if model.selected?.isFan == true {
+            icon = model.currentReading(at: now)?.on == true ? Self.fanOn : Self.fan
+        } else {
+            icon = active ? (differentiate ? Self.flame : Self.orangeWaves) : Self.waves
+        }
         if button.title != text { button.title = text }
         if button.image !== icon { button.image = icon }
         button.imagePosition = text.isEmpty ? .imageOnly : .imageRight
@@ -156,6 +161,24 @@ import Combine
     private static let orangeWaves = waveImage(heating: true)
 
     private static let flame = waveImage(heating: true, alternate: true)
+
+    private static let fan = fanImage(active: false)
+    private static let fanOn = fanImage(active: true)
+
+    private static func fanImage(active: Bool) -> NSImage? {
+        let config = NSImage.SymbolConfiguration(pointSize: 12.5, weight: .medium)
+        guard let outline = NSImage(systemSymbolName: "fan", accessibilityDescription: "DrePilot fan")?
+            .withSymbolConfiguration(config) else { return nil }
+        guard active, let filled = NSImage(systemSymbolName: "fan.fill", accessibilityDescription: "DrePilot fan on")?
+            .withSymbolConfiguration(config) else { return outline }
+        let image = NSImage(size: outline.size, flipped: false) { rect in
+            filled.draw(in: rect)
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "DrePilot fan on"
+        return image
+    }
 
     private static func waveImage(heating: Bool, alternate: Bool = false) -> NSImage? {
         let config = NSImage.SymbolConfiguration(pointSize: 12.5, weight: .medium)

@@ -151,7 +151,7 @@ struct TemperatureHistory: View {
                 }.accessibilityElement(children: .contain)
                 if points.isEmpty {
                     ContentUnavailableView("Waiting for readings", systemImage: "chart.xyaxis.line",
-                        description: Text("DrePilot adds a sample when the heater reports a room temperature."))
+                        description: Text("DrePilot adds a sample when the device reports a room temperature."))
                 } else {
                     plot(points, start: start, end: end, selected: focus?.date)
                         .focusable()
@@ -184,10 +184,10 @@ struct TemperatureHistory: View {
             ScrollView {
                 graph.padding(1).frame(height: max(proxy.size.height, 260))
             }.scrollBounceBehavior(.basedOnSize)
-        }.alert("Clear this heater’s history?", isPresented: $clearing) {
+        }.alert("Clear this device’s history?", isPresented: $clearing) {
             Button("Cancel", role: .cancel) {}
             Button("Clear", role: .destructive) { model.clearHistory() }
-        } message: { Text("This removes the saved readings for this heater on this Mac. New readings will continue to appear.") }
+        } message: { Text("This removes the saved readings for this device on this Mac. New readings will continue to appear.") }
     }
 
     private func labelAnchor(_ date: Date, start: Date, end: Date) -> UnitPoint {

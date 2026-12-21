@@ -28,7 +28,15 @@ public extension Reading {
             // A preset can update only a heat level while the last report still
             // names the previous mode. Keep the selection across further edits.
             displayMode = mode.id
-            projected["hvacmode"] = mode.fields["hvacmode"] ?? (mode.isFan ? "fan_only" : "heat")
+            if !device.isFan {
+                projected["hvacmode"] = mode.fields["hvacmode"] ?? (mode.isFan ? "fan_only" : "heat")
+            }
+        case .fanSpeed(let value):
+            guard fanSpeedRange?.contains(value) == true else { return self }
+            projected["speed"] = value
+        case .swing(let value):
+            guard swingOptions.contains(value) else { return self }
+            projected["oscmode"] = value
         case .toggle(let key, let value):
             guard flag(state[key]) != value else { return self }
             projected[key] = value
@@ -58,7 +66,7 @@ public extension HomeState {
             projected["childlockon"] = projectedReading.locked
         case .mode:
             projected["mode"] = projectedReading.fanOnly ? "coolair" : (projectedReading.eco ? "eco" : "hotair")
-        case .target, .nativeTarget, .toggle:
+        case .target, .nativeTarget, .toggle, .fanSpeed, .swing:
             return self
         }
         return HomeState(id: id, values: projected, fanSupported: fanSupported, time: time)

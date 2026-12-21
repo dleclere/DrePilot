@@ -3,7 +3,7 @@ import Combine
 import SwiftUI
 
 /// A key-capable, nonactivating menu panel. Keep its top edge anchored
-/// when the heater mode, a confirmation, or a diagnostic changes its height.
+/// when the device mode, a confirmation, or a diagnostic changes its height.
 @MainActor
 final class QuickPanel: NSPanel {
     private weak var anchor: NSStatusBarButton?
@@ -33,7 +33,7 @@ final class QuickPanel: NSPanel {
         collectionBehavior = [.transient, .moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
         isMovable = false
         appearance = NSApp.appearance
-        title = "Heater controls"
+        title = "DrePilot controls"
         host.sizingOptions = []
         let view = host.view
         view.autoresizingMask = [.width, .height]

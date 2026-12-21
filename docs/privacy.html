@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Privacy policy — DrePilot for Mac</title>
-<meta name="description" content="Learn how the Mac App Store version of DrePilot connects to Dreo, stores session tokens in Keychain and keeps heater history and widget data on your Mac.">
+<meta name="description" content="Learn how DrePilot connects to Dreo, stores session tokens in Keychain and keeps device history and widget data on your Mac.">
 <link rel="canonical" href="https://dleclere.github.io/DrePilot/privacy.html">
 <link rel="icon" href="assets/icon.png">
 <link rel="stylesheet" href="article.css">
@@ -14,20 +14,22 @@
 <header><a href="./"><img src="assets/icon.png" alt="">DrePilot</a><nav><a href="support.html">Support</a><a href="privacy.html">Privacy</a></nav></header>
 <main>
 <h1>Privacy policy</h1>
-<p class="lead">The Mac App Store version of DrePilot connects directly to Dreo when you sign in. Your heater history stays on your Mac. The developer runs no server for the app and receives no account details or heater readings from it.</p>
+<p class="lead">DrePilot connects directly to Dreo when you sign in. Your device history stays on your Mac. The developer runs no server for the app and receives no account details or device readings from it.</p>
 <small>Effective 15 December 2026 · DrePilot for Mac</small>
 <h2>Trying the app</h2>
-<p>Choose <strong>Try offline preview</strong> for simulated readings and controls. Preview needs no account and sends no commands to a heater.</p>
-<h2>Connecting to your heater</h2>
-<p>When you sign in, the app sends your email address and a password-derived credential to Dreo over an encrypted connection. It uses session tokens and device identifiers to find your heaters, retrieve their names, settings and readings, and send your commands. Connecting Dreo Home for additional controls uses a separate Dreo session. The services you contact can also see your IP address.</p>
+<p>Choose <strong>Try offline preview</strong> for simulated readings and controls. Preview needs no account and sends no commands to Dreo devices.</p>
+<h2>Connecting to your device</h2>
+<p>When you sign in, the app sends your email address and a password-derived credential to Dreo over an encrypted connection. It uses session tokens and device identifiers to find your heaters and fans, retrieve their names, settings and readings, and send your commands. The optional Dreo Home connection for the Atom 316S uses a separate Dreo session. The services you contact can also see your IP address.</p>
 <p>Dreo operates its own cloud service. Review the privacy information in Dreo Home for Dreo’s handling and retention of your account and device data. Contact Dreo to manage or delete that account. Signing out of DrePilot disconnects this app without deleting your Dreo account.</p>
 <h2>Sign-in choices</h2>
 <p>DrePilot never saves your password to disk. If you choose to stay signed in, it stores session information in macOS Keychain. Use <strong>Settings → Sign Out</strong> to remove saved sessions. Optional automatic renewal holds a reusable password-derived key in memory until you turn renewal off in Settings, sign out or quit the app.</p>
 <h2>History, alerts and widgets</h2>
-<p>Local history covers up to seven days of sampled temperatures, targets and heater activity per device, including optional thermometer readings. History survives sign-out. To delete it, select each heater and choose <strong>History → Clear history</strong> before signing out. Preferences are stored locally. Mac alerts use local notifications and can be turned off in Timer &amp; alerts.</p>
-<p>The app shares a local snapshot with its widget, including heater name, room reading, mode, target, timer and a short history summary. The widget has no network access or Dreo credentials. Signing out clears the shared snapshot and requests a widget update. Remove the widget if others can see your desktop or Notification Centre.</p>
+<p>Local history covers up to seven days of sampled temperatures, targets and heater activity per device, including optional thermometer readings. History survives sign-out. To delete it, select each device and choose <strong>History → Clear history</strong> before signing out. Preferences are stored locally. Mac alerts use local notifications and can be turned off in Timer &amp; alerts.</p>
+<p>The app shares a local snapshot with its widget, including the device name, mode and any available room reading, target, fan speed, timer and short history summary. The widget has no network access or Dreo credentials. Signing out clears the shared snapshot and requests a widget update. Remove the widget if others can see your desktop or Notification Centre.</p>
 <h2>Optional thermometer</h2>
 <p>If you connect another sensor, DrePilot reads the file you select or contacts the address you enter. A network feed receives your requests and any access token you provide for it. Use a trusted source. The source and token are kept in memory for the session. Disconnect in <strong>Timer &amp; alerts</strong> to stop polling. The source’s operator controls its own logs and retention.</p>
+<h2>Update checks</h2>
+<p>If you use the direct download, <strong>Check for Updates</strong> in Settings contacts GitHub only when you request a check. The request contains no Dreo account or device details.</p>
 <h2>Analytics and contact</h2>
 <p>DrePilot includes no advertising, tracking or third-party analytics. The developer does not sell your data. For privacy questions or to request removal of information you shared in a support issue, use <a href="https://github.com/dleclere/DrePilot/issues">GitHub Issues</a>. This is a public forum hosted by GitHub. Share only a reference to the issue and omit personal information, credentials and device identifiers. GitHub’s own policies apply to its pages and posts.</p>
 </main>

@@ -11,7 +11,7 @@ extension Controller {
             let offline = !failedRead && reported?.device.id == device.id && reported?.online == false
             return WidgetReading(name: device.name, date: reported?.time ?? now,
                                  status: offline ? .offline : .unavailable, room: nil, mode: nil,
-                                 target: nil, fan: nil, timer: nil, history: [])
+                                 target: nil, fan: nil, timer: nil, history: [], isFan: device.isFan)
         }
         let home = currentHome(at: now)
         let timer = confirmedTimer(at: now)
@@ -30,9 +30,11 @@ extension Controller {
         }
         return WidgetReading(name: device.name, date: r.time,
                              status: on ? .on : r.on == false ? .standby : .unknown,
-                             room: r.room, mode: on ? r.modeName : nil, target: r.canSetTarget ? r.preciseTarget : nil,
-                             fan: on && r.fanOnly && home?.hasFan == true ? home?.fan : nil,
-                             timer: on ? timer?.end : nil, history: points, timerSource: on ? timer?.source : nil)
+                             room: r.room, mode: on && r.modeID != nil ? r.modeName : nil,
+                             target: !device.isFan && r.canSetTarget ? r.preciseTarget : nil,
+                             fan: on && !device.isFan && r.fanOnly && home?.hasFan == true ? home?.fan : nil,
+                             timer: on ? timer?.end : nil, history: points, timerSource: on ? timer?.source : nil,
+                             isFan: device.isFan, fanSpeed: on ? r.fanSpeed : nil)
     }
 }
 
@@ -62,6 +64,7 @@ extension Controller {
         let changed = previous?.status != reading?.status || lastDevice != model.selected?.id ||
             previous?.name != reading?.name || previous?.mode != reading?.mode ||
             previous?.target != reading?.target || previous?.fan != reading?.fan ||
+            previous?.isFan != reading?.isFan || previous?.fanSpeed != reading?.fanSpeed ||
             previous?.timer != reading?.timer || previous?.timerSource != reading?.timerSource ||
             previous?.history.isEmpty != reading?.history.isEmpty
         // Avoid a disk write on every poll and a WidgetKit reload on every sample.

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>How to control a Dreo fan from your Mac | DrePilot</title>
+  <meta name="description" content="Set up a Dreo smart fan in DrePilot for Mac. Adjust fan speed, presets and oscillation from the menu bar, or try a tower fan in offline preview.">
+  <meta name="robots" content="max-image-preview:large">
+  <link rel="canonical" href="https://dleclere.github.io/DrePilot/dreo-fan-mac.html">
+  <link rel="icon" href="assets/icon.png">
+  <link rel="stylesheet" href="article.css">
+  <meta property="og:title" content="How to control a Dreo fan from your Mac">
+  <meta property="og:description" content="Connect a Dreo smart fan to DrePilot and adjust speed, presets and oscillation from the macOS menu bar.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://dleclere.github.io/DrePilot/dreo-fan-mac.html">
+  <meta property="og:image" content="https://dleclere.github.io/DrePilot/assets/tower-fan.png">
+  <meta property="og:image:alt" content="DrePilot Advanced Controls for a simulated tower fan">
+  <meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<header>
+  <a href="./"><img src="assets/icon.png" alt="">DrePilot</a>
+  <nav aria-label="Main"><a href="support.html">Support</a><a href="privacy.html">Privacy</a></nav>
+</header>
+<main>
+  <nav class="trail" aria-label="Breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
+    <span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+      <a itemprop="item" href="./"><span itemprop="name">DrePilot</span></a>
+      <meta itemprop="position" content="1">
+    </span>
+    <span aria-hidden="true">›</span>
+    <span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem" aria-current="page">
+      <span itemprop="name">Dreo fan setup</span>
+      <meta itemprop="position" content="2">
+    </span>
+  </nav>
+  <h1>How to control a Dreo fan from your Mac</h1>
+  <p class="lead">DrePilot 1.9.0 lets you control Dreo smart fans from the Mac menu bar. Use your Dreo Home account for live controls or try a simulated tower fan in offline preview.</p>
+  <figure>
+    <a href="assets/tower-fan.png"><img src="assets/tower-fan.png" width="1720" height="1220" alt="DrePilot Advanced Controls for the simulated Bedroom fan, showing fan speed, presets and oscillation"></a>
+    <figcaption>The 12-speed tower fan in offline preview. Select the screenshot to enlarge it.</figcaption>
+  </figure>
+
+  <h2>1. Connect your fan</h2>
+  <ol>
+    <li>Pair your fan in Dreo Home on your phone and check that it’s online.</li>
+    <li><a href="./#setup">Download DrePilot</a>, move it to Applications and open it. You’ll need macOS 14 or later.</li>
+    <li>Click the heat waves in the menu bar and choose <strong>Sign In</strong>. Use the account you paired the fan with. For a UK or EU account, choose <strong>Europe (UK / EU)</strong>.</li>
+    <li>If several devices are paired, select the fan from the device name in the quick panel or from <strong>Devices</strong> in <strong>Advanced Controls</strong>. The menu bar changes to a fan icon.</li>
+  </ol>
+  <p>To explore without an account, choose <strong>Try offline preview</strong>, then <strong>Devices → Bedroom fan</strong>. The sample fan responds to controls locally.</p>
+
+  <h2>2. Adjust speed, presets and oscillation</h2>
+  <p>Click the fan icon to change power, select a preset or adjust speed one level at a time. In <strong>Advanced Controls</strong>, drag the speed slider to move through several levels. Speed uses the scale reported by the fan.</p>
+  <p>The presets may include Normal, Natural, Sleep and Auto. Oscillation may appear as a switch or a choice of directions and can depend on the selected preset. See <strong>Device</strong> for the settings your model reports.</p>
+  <p>In <strong>Timer &amp; alerts</strong>, set a Mac timer to send a power-off request. Keep DrePilot running and signed in, with your Mac awake and online. Finish or cancel the timer before switching devices.</p>
+  <p><a href="./#widgets">DrePilot widgets</a> follow the selected fan and show its confirmed speed and mode. Room temperature appears when Dreo supplies a reading with a known unit. A chart needs recorded temperature history.</p>
+
+  <h2 id="compatibility">Which fan controls can DrePilot show?</h2>
+  <p>DrePilot reads the settings that Dreo exposes through its cloud integration. Your exact options depend on the model and firmware.</p>
+  <ul>
+    <li><strong>Tower, pedestal and circulation fans</strong> can expose power, speed, presets and oscillation.</li>
+    <li><strong>Ceiling fans</strong> can expose power, speed, presets and a main light switch.</li>
+    <li><strong>Misting fans and evaporative coolers</strong> can expose fan power, speed, presets and oscillation.</li>
+  </ul>
+  <p>Fan coverage is based on simulated device profiles. Physical hardware testing covered the Atom 316S heater. Use Dreo Home for settings such as lighting effects or mist levels. The separate <strong>Connect Dreo Home</strong> sign-in is specific to the Atom 316S.</p>
+
+  <h2>Can’t find your fan?</h2>
+  <p>Check the account and region, then open <strong>Advanced Controls</strong> and choose <strong>Find devices</strong>. If DrePilot can see the fan but a control is missing, check which settings are available in Dreo Home. Visit <a href="support.html">DrePilot support</a> for more help.</p>
+  <p>For a heater with a fan-only mode, follow the <a href="dreo-heater-mac.html">Dreo heater setup guide</a>.</p>
+</main>
+<footer><span>DrePilot is independent of Dreo.</span><a href="https://github.com/dleclere/DrePilot">DrePilot on GitHub</a></footer>
+</body>
+</html>

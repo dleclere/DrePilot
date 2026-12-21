@@ -11,50 +11,69 @@ struct DeviceDetails: View {
 
     var body: some View {
         AdaptivePanels {
-            VStack(spacing: 14) {
-                Panel(title: "Dreo Home", icon: "link") {
-                    if model.linked {
-                        HStack {
-                            Circle().fill(home?.online == true ? Color.green : Color.dim).frame(width: 8, height: 8)
-                            Text(model.demo ? "Simulated connection" : "Extra controls linked").font(.headline)
-                            Spacer()
-                            if !model.demo {
-                                Button("Disconnect") { model.disconnectHome() }.disabled(model.inUse)
-                            }
-                        }
-                        if let h = home {
-                            Note("Last read \(h.time.formatted(date: .omitted, time: .standard)). Disconnecting leaves heater settings in place.")
-                        }
-                    } else if reading.device.model.uppercased() == "DR-HSH006S" {
-                        Note("Connect to turn the menu bar icon orange while the heating element is active. This also enables supported timers, calibration, fan speeds and window detection.")
-                        Button("Connect Dreo Home…") { showLogin = true }.primaryAction().disabled(model.inUse)
-                    } else { Note("Extra controls are available for the DR-HSH006S.") }
-                    if let error = model.homeError { Text(error).foregroundStyle(Color.copper).font(.callout) }
-                }
-                Panel(title: "Heater preferences", icon: "slider.horizontal.3") {
-                    if let current = home?.offset {
-                        HStack {
-                            Text("Calibration").fontWeight(.medium)
-                            Spacer()
-                            Menu(degrees(Double(current) / 2)) {
-                                ForEach(-4...4, id: \.self) { v in
-                                    Button(degrees(Double(v) / 2)) { offset = v }
-                                        .disabled(!model.canSend(.offset(v)))
+            if reading.device.isAtom {
+                VStack(spacing: 14) {
+                    Panel(title: "Dreo Home", icon: "link") {
+                        if model.linked {
+                            HStack {
+                                Circle().fill(home?.online == true ? Color.green : Color.dim).frame(width: 8, height: 8)
+                                Text(model.demo ? "Simulated connection" : "Extra controls linked").font(.headline)
+                                Spacer()
+                                if !model.demo {
+                                    Button("Disconnect") { model.disconnectHome() }.disabled(model.inUse)
                                 }
-                            }.fixedSize()
+                            }
+                            if let h = home {
+                                Note("Last read \(h.time.formatted(date: .omitted, time: .standard)). Disconnecting leaves heater settings in place.")
+                            }
+                        } else {
+                            Note("Connect to turn the menu bar icon orange while the heating element is active. This also enables supported timers, calibration, fan speeds and window detection.")
+                            Button("Connect Dreo Home…") { showLogin = true }.primaryAction().disabled(model.inUse)
                         }
-                        Note("Adjust the heater’s room reading by up to 2°C. It already includes this correction.")
-                    } else { Note(model.linked ? "No calibration value reported." : "Link Dreo Home to check calibration and window detection.") }
-                    if let window = home?.window {
-                        Divider()
-                        Toggle(isOn: Binding(get: { window }, set: { value in
-                            model.requestHome(.window(value), for: reading.device.id)
-                        })) {
-                            Text("Open-window detection").frame(maxWidth: .infinity, alignment: .leading)
-                        }.toggleStyle(.switch).disabled(!model.canSend(.window(!window)))
-                        Note("Changes the heater’s own setting. Choose Mac notifications in Timer & alerts.")
+                        if let error = model.homeError { Text(error).foregroundStyle(Color.copper).font(.callout) }
                     }
-                    if reading.locked { Note("Child lock is on. Unlock in Controls to change heater settings.") }
+                    Panel(title: "Heater preferences", icon: "slider.horizontal.3") {
+                        if let current = home?.offset {
+                            HStack {
+                                Text("Calibration").fontWeight(.medium)
+                                Spacer()
+                                Menu(degrees(Double(current) / 2)) {
+                                    ForEach(-4...4, id: \.self) { v in
+                                        Button(degrees(Double(v) / 2)) { offset = v }
+                                            .disabled(!model.canSend(.offset(v)))
+                                    }
+                                }.fixedSize()
+                            }
+                            Note("Adjust the heater’s room reading by up to 2°C. It already includes this correction.")
+                        } else { Note(model.linked ? "No calibration value reported." : "Link Dreo Home to check calibration and window detection.") }
+                        if let window = home?.window {
+                            Divider()
+                            Toggle(isOn: Binding(get: { window }, set: { value in
+                                model.requestHome(.window(value), for: reading.device.id)
+                            })) {
+                                Text("Open-window detection").frame(maxWidth: .infinity, alignment: .leading)
+                            }.toggleStyle(.switch).disabled(!model.canSend(.window(!window)))
+                            Note("Changes the heater’s own setting. Choose Mac notifications in Timer & alerts.")
+                        }
+                        if reading.locked { Note("Child lock is on. Unlock in Controls to change heater settings.") }
+                    }
+                }
+            } else {
+                Panel(title: reading.device.family.rawValue, icon: reading.device.isFan ? "fan" : "heater.vertical") {
+                    Text(model.heaterName(reading.device)).font(.headline)
+                    if let range = reading.device.speedRange {
+                        detail("Fan speeds", "\(range.lowerBound)–\(range.upperBound)")
+                    }
+                    if !reading.device.modes.isEmpty {
+                        Text("Modes").fontWeight(.medium)
+                        Note(reading.device.modes.map(\.name).joined(separator: ", "))
+                    }
+                    if !reading.extras.isEmpty || !reading.swingOptions.isEmpty {
+                        Text("Settings").fontWeight(.medium)
+                        Note((reading.extras.map(\.name) + (reading.swingOptions.isEmpty ? [] : ["Oscillation mode"])).joined(separator: ", "))
+                    }
+                    Divider()
+                    Note("Controls depend on what this device shares with DrePilot. For additional settings, open Dreo Home.")
                 }
             }
             Panel(title: "Diagnostics", icon: "waveform.path.ecg") {
@@ -62,7 +81,9 @@ struct DeviceDetails: View {
                 detail("Model", reading.device.model)
                 let live = model.currentReading(at: Date())
                 detail("Cloud", live != nil ? "Connected" : "Unavailable")
-                detail("Room", live?.room.map(degrees) ?? "—")
+                if !reading.device.isFan || reading.room != nil { detail("Room", live?.room.map(degrees) ?? "—") }
+                if live?.on == true, let mode = live?.modeID, !mode.isEmpty { detail("Mode", reading.modeName) }
+                if live?.on == true, let speed = live?.fanSpeed { detail("Fan speed", speed.formatted()) }
                 detail("Power", yesNo(live?.on, "On", "Standby"))
                 if let lock = live?.extras.first(where: { $0.id == "childlock_switch" }) {
                     detail("Child lock", lock.value ? "On" : "Off")
@@ -77,9 +98,9 @@ struct DeviceDetails: View {
                     detail("On / off timers", timer(h.timerOn) + " / " + timer(h.timerOff))
                     if let signal = h.signal { detail("Wi-Fi", "\(signal) dBm") }
                     if let latency = h.latency { detail("Network latency", "\(latency) ms") }
-                } else { Note("Dreo Home can report element activity, cooldown, faults, schedule and timer status.") }
+                } else if reading.device.isAtom { Note("Dreo Home can report element activity, cooldown, faults, schedule and timer status.") }
                 if let version = home?.module ?? reading.device.moduleVersion { detail("Module firmware", version) }
-                if let version = home?.mcu ?? reading.device.mcuVersion { detail("Heater firmware", version) }
+                if let version = home?.mcu ?? reading.device.mcuVersion { detail("Device firmware", version) }
             }
         }.controlSize(.regular).font(.body)
         .sheet(isPresented: $showLogin) { FormSheet(layout: layout, width: 450) { HomeSignIn(model: model) } }

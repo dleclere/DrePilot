@@ -149,7 +149,7 @@ private let isVisualTest = CommandLine.arguments.contains { ["--check-menu", "--
             let alert = NSAlert()
             alert.messageText = model.pendingTimer ? "Quit with a Mac timer running?" : "Quit before Dreo confirms your changes?"
             alert.informativeText = model.pendingTimer
-                ? "If you quit, DrePilot cannot finish the off request. Check the heater before leaving."
+                ? "If you quit, DrePilot cannot finish the off request. Check the device before leaving."
                 : "Unsent changes will be discarded. Requests already sent may still take effect."
             alert.addButton(withTitle: "Keep DrePilot open")
             alert.addButton(withTitle: "Quit")
@@ -255,7 +255,7 @@ private struct UnconfirmedPreview: HeaterService, SessionStore {
     }
 
     static func run() async {
-        // Render a separate view with a simulated heater only. No Keychain access.
+        // Render simulated devices only. No Keychain access.
         let model = Controller()
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 780, height: 510),
                               styleMask: [.borderless], backing: .buffered, defer: false)
@@ -284,6 +284,9 @@ private struct UnconfirmedPreview: HeaterService, SessionStore {
                 await render("WindowSizes/\(name)-SignIn")
                 precondition(hosting.bounds.size == size, "Window must accept \(size), got \(hosting.bounds.size)")
                 session.startPreview()
+                if CommandLine.arguments.contains("--fan"), let fan = session.devices.first(where: \.isFan) {
+                    await session.choose(fan)
+                }
                 for page in Page.allCases {
                     session.page = page
                     await render("WindowSizes/\(name)-\(page)")
@@ -313,6 +316,12 @@ private struct UnconfirmedPreview: HeaterService, SessionStore {
         await render("Off")
         await model.send(.toggle("childlock_switch", true), for: "preview")
         await render("Locked")
+        if let fan = model.devices.first(where: \.isFan) {
+            await model.choose(fan)
+            await render("TowerFan")
+            await model.send(.power(false), for: fan.id)
+            await render("TowerFanOff")
+        }
         let source = UnconfirmedPreview()
         let delayed = Controller(service: source, storage: source, wait: { _ in })
         await delayed.login(email: "", password: "", remember: false)

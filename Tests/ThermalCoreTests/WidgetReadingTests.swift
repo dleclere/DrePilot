@@ -53,6 +53,26 @@ final class WidgetReadingTests: XCTestCase {
         }
     }
 
+    func testStandaloneFanSnapshotAndLegacyHeaterDecoding() throws {
+        let heater = reading()
+        let legacy = try JSONEncoder().encode(heater)
+        let decoded = try JSONDecoder().decode(WidgetReading.self, from: legacy)
+        XCTAssertNil(decoded.isFan)
+        XCTAssertNil(decoded.fanSpeed)
+        XCTAssertEqual(decoded.target, 21)
+
+        let fan = WidgetReading(name: "Office fan", date: date, status: .on,
+                                room: nil, mode: "Normal", target: nil, fan: nil,
+                                timer: date.addingTimeInterval(60), history: [],
+                                isFan: true, fanSpeed: 12)
+        let roundTrip = try JSONDecoder().decode(WidgetReading.self, from: JSONEncoder().encode(fan))
+        XCTAssertEqual(roundTrip, fan)
+        XCTAssertEqual(roundTrip.fanSpeed, 12)
+        XCTAssertNil(roundTrip.room)
+        XCTAssertTrue(roundTrip.history.isEmpty)
+        XCTAssertEqual(roundTrip.timerEnd(at: date), fan.timer)
+    }
+
     func testSaveReadReplacePurgeAndInvalidData() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

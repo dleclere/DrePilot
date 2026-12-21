@@ -41,7 +41,7 @@ extension Controller {
         return timer.source.name + " timer · " + timer.end.formatted(date: .omitted, time: .shortened)
     }
 
-    var canSwitchHeaters: Bool { !busy && !syncing && !renewing && !pendingTimer && !demo }
+    var canSwitchHeaters: Bool { !busy && !syncing && !renewing && !pendingTimer }
 
     func heaterName(_ heater: Heater) -> String {
         let duplicate = devices.contains { $0.id != heater.id && $0.name == heater.name }
@@ -53,5 +53,14 @@ extension Mode {
     var spokenName: String {
         guard name.count == 2, name.first == "H", let level = name.last?.wholeNumberValue else { return name }
         return "Heat level \(level)"
+    }
+
+    var fanSymbol: String {
+        let identifier = id.lowercased()
+        if identifier.contains("sleep") { return "moon.stars" }
+        if identifier.contains("natural") { return "wind" }
+        if identifier.contains("auto") { return "sparkles" }
+        if identifier.contains("turbo") { return "speedometer" }
+        return "fan"
     }
 }

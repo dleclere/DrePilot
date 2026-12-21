@@ -48,8 +48,8 @@ struct DrePilotWidgets: Widget {
                 .containerBackground(for: .widget) { WidgetBackdrop() }
                 .widgetURL(WidgetRoute.controls.url)
         }
-        .configurationDisplayName("Heater")
-        .description("See the last room reading, mode and timer. Choose Large for the past 24 hours.")
+        .configurationDisplayName("Dreo Device")
+        .description("See the last device reading, mode and timer. Choose Large for heater temperature history.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

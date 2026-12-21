@@ -39,38 +39,42 @@ struct Comfort: View {
         AdaptivePanels {
             VStack(spacing: 14) {
                 Panel(title: timerTitle, icon: "moon.stars") { timer }
-                Panel(title: "Room thermometer", icon: "thermometer.medium") {
-                    if model.hasSensor {
-                        HStack {
-                            Text(model.external.map(degrees) ?? "Unavailable").font(.title2.weight(.medium))
-                            Spacer()
-                            if !model.demo { Button("Disconnect") { model.disconnectSensor() } }
+                if !reading.device.isFan || reading.room != nil {
+                    Panel(title: "Room thermometer", icon: "thermometer.medium") {
+                        if model.hasSensor {
+                            HStack {
+                                Text(model.external.map(degrees) ?? "Unavailable").font(.title2.weight(.medium))
+                                Spacer()
+                                if !model.demo { Button("Disconnect") { model.disconnectSensor() } }
+                            }
+                            Note(model.sensorError ?? "History shows both readings. The thermometer does not control the device.")
+                        } else {
+                            Note("Optional. Compare another sensor with this device in History whenever you have one.")
+                            Button("Add a thermometer…") { chooseSensor = true }
+                                .disabled(model.demo)
                         }
-                        Note(model.sensorError ?? "The second reading appears alongside the heater in History. Only the heater controls its thermostat.")
-                    } else {
-                        Note("Optional. Compare another sensor with the heater in History whenever you have one.")
-                        Button("Add a thermometer…") { chooseSensor = true }
-                            .disabled(model.demo)
                     }
                 }
             }
-            VStack(spacing: 14) {
-                Panel(title: "Mac alerts", icon: "bell") {
-                    Toggle(isOn: $model.windowAlert) {
-                        Text("Possible open window").frame(maxWidth: .infinity, alignment: .leading)
+            if !reading.device.isFan {
+                VStack(spacing: 14) {
+                    Panel(title: "Mac alerts", icon: "bell") {
+                        Toggle(isOn: $model.windowAlert) {
+                            Text("Possible open window").frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                            .onChange(of: model.windowAlert) { _, value in if value { Task { await model.requestAlerts() } } }
+                        Note("Watch for a drop of 2°C in five minutes in Heat or Eco. Also use the heater’s own detection when available.")
+                        Divider()
+                        Toggle(isOn: $model.coldAlert) {
+                            Text("Low room temperature").frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                            .onChange(of: model.coldAlert) { _, value in if value { Task { await model.requestAlerts() } } }
+                        Note("Warn at 5°C or below. This alert never starts heating.")
                     }
-                        .onChange(of: model.windowAlert) { _, value in if value { Task { await model.requestAlerts() } } }
-                    Note("Watch for a drop of 2°C in five minutes in Heat or Eco. Also use the heater’s own detection when available.")
-                    Divider()
-                    Toggle(isOn: $model.coldAlert) {
-                        Text("Low room temperature").frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                        .onChange(of: model.coldAlert) { _, value in if value { Task { await model.requestAlerts() } } }
-                    Note("Warn at 5°C or below. This alert never starts heating.")
+                    Note("Keep DrePilot running and your Mac awake for live readings and alerts.")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 4)
                 }
-                Note("Keep DrePilot running and your Mac awake for live readings and alerts.")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 4)
             }
         }.toggleStyle(.switch).controlSize(.regular)
             .font(.body).sheet(isPresented: $chooseSensor) { FormSheet(layout: layout, width: 460) { SensorSetup(model: model) } }
@@ -130,11 +134,11 @@ struct Comfort: View {
         } else if waiting {
             Note("Refresh with ⌘R to check Dreo Home before changing a timer. An existing heater timer may still be running.")
         } else if !anyTimer && (model.currentReading(at: Date()) == nil || reading.on != true || reading.locked) {
-            Note("The heater must be online, on and unlocked to set a timer.")
+            Note("The device must be online, on and unlocked to set a timer.")
         } else if running && reading.locked {
             Note("Unlock the heater in Controls to cancel this timer.")
         } else if (!anyTimer && !enabled) || (running && model.localEnd == nil && !model.canSend(.timer(0))) {
-            Note("Timer controls are unavailable. Refresh with ⌘R to check the heater.")
+            Note("Timer controls are unavailable. Refresh with ⌘R to check the device.")
         } else if onboard {
             Note(running ? "The heater runs this timer even if you quit DrePilot." : "Once Dreo confirms the timer, it runs on the heater even if you quit DrePilot.")
         } else {

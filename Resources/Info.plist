@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.8.4</string>
+	<string>1.9.0</string>
 	<key>CFBundleVersion</key>
-	<string>21</string>
+	<string>22</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSApplicationCategoryType</key>
@@ -31,7 +31,7 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>Independent companion for Dreo heaters. Uses Dreo Team’s MIT-licensed Open API client conventions.</string>
+	<string>Independent companion for Dreo heaters and fans. Uses Dreo Team’s MIT-licensed Open API client conventions.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>DrePilotWidgetGroup</key>

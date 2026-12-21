@@ -25,6 +25,22 @@ public struct PreviewHeater {
                          "model": "DR-HSH006S", "config": config])!
     }
 
+    public static func fan() -> PreviewHeater {
+        let config: Object = [
+            "fan_entity_config": ["speed_range": [1, 12], "preset_modes": ["normal", "natural", "sleep", "auto"]] as Object,
+            "toggle_entity_config": ["sound": ["field": "mute_switch", "labelName": "Mute panel"]]
+        ]
+        let device = Heater(["deviceSn": "preview-fan", "deviceType": "fan", "deviceName": "Bedroom fan",
+                             "model": "Tower fan", "config": config])!
+        return PreviewHeater(device: device, state: ["connected": true, "power_switch": true,
+            "mode": "normal", "speed": 5, "oscillate": true, "mute_switch": false])
+    }
+
+    private init(device: Heater, state: Object) {
+        self.device = device
+        self.state = state
+    }
+
     public mutating func simulateOffset(_ offset: Int) {
         guard (-4...4).contains(offset) else { return }
         if device.climate["temperature_unit"] as? String == "fahrenheit" {
@@ -36,7 +52,7 @@ public struct PreviewHeater {
     public mutating func apply(_ change: Change) throws -> Reading {
         guard change.id == device.id else { throw CloudError.changed }
         state.merge(change.fields) { _, value in value }
-        if change.fields["mode"] != nil { state["hvacmode"] = "heat" }
+        if !device.isFan && change.fields["mode"] != nil { state["hvacmode"] = "heat" }
         return try read()
     }
 }

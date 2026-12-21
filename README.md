@@ -4,11 +4,11 @@
 
 <h1 align="center">DrePilot</h1>
 
-<p align="center"><strong>Control your Dreo space heater from the Mac menu bar.</strong><br>
-DrePilot is a free, open-source macOS app for checking room temperature, adjusting Eco mode and seeing when your heater is actively heating.</p>
+<p align="center"><strong>Control your Dreo heaters and fans from the Mac menu bar.</strong><br>
+DrePilot is a free, open-source macOS app for checking room temperature, adjusting heater Eco mode and controlling standalone fans.</p>
 
 <p align="center">
-  <a href="https://github.com/dleclere/DrePilot/releases/download/v1.8.4/DrePilot-1.8.4.zip"><strong>Download DrePilot 1.8.4 for Mac</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/dleclere/DrePilot/releases/download/v1.9.0/DrePilot-1.9.0.zip"><strong>Download DrePilot 1.9.0 for Mac</strong></a> &nbsp; · &nbsp;
   <a href="https://dleclere.github.io/DrePilot/#demo">Try the demo</a> &nbsp; · &nbsp;
   <a href="Documentation/Guide.md">User guide</a> &nbsp; · &nbsp;
   <a href="https://github.com/dleclere/DrePilot/releases">Release notes</a>
@@ -20,21 +20,22 @@ DrePilot is a free, open-source macOS app for checking room temperature, adjusti
 </p>
 
 <p align="center">
-  <a href="docs/assets/preview.webp"><img src="docs/assets/overview.webp" width="100%" alt="DrePilot 1.8.4 on Mac with the Eco temperature dial, menu bar controls and a desktop widget"></a>
+  <a href="docs/assets/preview.webp"><img src="docs/assets/overview.webp" width="100%" alt="DrePilot heater controls on Mac with the Eco temperature dial, menu bar controls and a desktop widget"></a>
 </p>
 
-<p align="center"><sub>DrePilot 1.8.4 · Screenshots use sample readings · <a href="https://dleclere.github.io/DrePilot/#features">Explore the gallery</a></sub></p>
+<p align="center"><sub>Heater screenshots from 1.8.4 · Sample readings · <a href="https://dleclere.github.io/DrePilot/#features">Explore the gallery</a></sub></p>
 
 ## Install DrePilot
 
-1. [Download the Mac app](https://github.com/dleclere/DrePilot/releases/download/v1.8.4/DrePilot-1.8.4.zip). If you see a ZIP file in Downloads, double-click it to extract **DrePilot**.
+1. [Download the Mac app](https://github.com/dleclere/DrePilot/releases/download/v1.9.0/DrePilot-1.9.0.zip). If you see a ZIP file in Downloads, double-click it to extract **DrePilot**.
 2. If you’re upgrading, quit the previous version. Drag **DrePilot** into **Applications** and open it.
 3. Click the **three heat waves** in the menu bar and choose **Sign In**. DrePilot starts in the menu bar without a window or Dock icon.
-4. Choose **Try offline preview** to explore with simulated readings, or sign in with the Dreo account you used to pair your heater. For UK accounts, choose **Europe (UK / EU)**.
+4. Choose **Try offline preview** to explore with simulated readings, or sign in with the Dreo account you used to pair your device. For UK accounts, choose **Europe (UK / EU)**.
 
 ### Illustrated setup guides
 
 - [Control a Dreo smart heater from your Mac](https://dleclere.github.io/DrePilot/dreo-heater-mac.html) — connect your account, switch rooms, adjust the heat, set timers and add widgets.
+- [Control a Dreo fan from your Mac](https://dleclere.github.io/DrePilot/dreo-fan-mac.html) — choose a fan, switch modes and adjust speed and oscillation.
 - [Set up the Dreo Atom 316S (DR-HSH006S)](https://dleclere.github.io/DrePilot/dreo-atom-316s-mac.html) — enable the extra Dreo Home connection for the orange heating indicator.
 
 **Upgrading from 1.7.0?** The signing identity changed in 1.7.1. macOS may ask for permission to restore each saved Dreo session from Keychain. Check that the request comes from DrePilot before approving it. If your readings are already updating, no action is needed.
@@ -42,14 +43,14 @@ DrePilot is a free, open-source macOS app for checking room temperature, adjusti
 <details>
 <summary>Verify the download and Apple notarization (optional)</summary>
 
-To check the ZIP, save the [SHA-256 checksum file](https://github.com/dleclere/DrePilot/releases/download/v1.8.4/DrePilot-1.8.4.zip.sha256) alongside the original ZIP in Downloads. Run these commands in Terminal.
+To check the ZIP, save the [SHA-256 checksum file](https://github.com/dleclere/DrePilot/releases/download/v1.9.0/DrePilot-1.9.0.zip.sha256) alongside the original ZIP in Downloads. Run these commands in Terminal.
 
 ```sh
 cd ~/Downloads
-shasum -a 256 -c DrePilot-1.8.4.zip.sha256
+shasum -a 256 -c DrePilot-1.9.0.zip.sha256
 ```
 
-The expected result is `DrePilot-1.8.4.zip: OK`.
+The expected result is `DrePilot-1.9.0.zip: OK`.
 
 To check the installed app with macOS Gatekeeper, run the following command.
 
@@ -61,13 +62,28 @@ If you installed DrePilot in your personal Applications folder, use `~/Applicati
 
 </details>
 
-**Compatibility** &nbsp; DrePilot finds smart heaters paired with your Dreo Home account. Available modes and switches depend on the model and firmware. Tested with the **Dreo Atom 316S (DR-HSH006S)**. Live controls need an internet connection and Dreo’s cloud service. No external thermometer or Home Assistant server is required.
+**Compatibility** &nbsp; DrePilot finds smart heaters and fans paired with your Dreo Home account. Available modes and switches depend on the model and firmware. Tested with the **Dreo Atom 316S (DR-HSH006S)**. Live controls need an internet connection and Dreo’s cloud service. No external thermometer or Home Assistant server is required.
+
+### Heater and fan support
+
+DrePilot 1.9.0 includes standalone fans and a **Devices** picker for homes with both heaters and fans. Try **Offline preview → Devices → Bedroom fan** to explore a simulated 12-speed tower fan.
+
+<p align="center"><img src="docs/assets/tower-fan.png" width="70%" alt="DrePilot standalone tower fan controls"></p>
+
+| Device family | Available when Dreo reports support |
+| --- | --- |
+| Space heaters and heater/fan combinations | Power, Eco temperature, heat levels, fan-only mode, fan speeds, oscillation and panel switches |
+| Tower, pedestal and circulation fans | Power, native speed levels, presets, oscillation switches or direction choices |
+| Ceiling fans, including RGB-light models | Power, speeds, presets and the main light switch |
+| Misting fans and evaporative coolers | Fan power, speed, presets and oscillation |
+
+The app reads each device’s settings from Dreo’s cloud. [Dreo’s fan integration](https://github.com/dreo-team/hass-dreoverse/blob/86327d5547b7dd759db51df842acb14d1b154717/custom_components/dreo/fan.py) describes the fan families and control fields. Coverage beyond the Atom 316S is based on simulated device profiles. A particular model or firmware may expose only some controls. The optional extra Dreo Home connection remains specific to DR-HSH006S. See [using a fan](Documentation/Guide.md#control-a-fan) for details.
 
 ## What you can do
 
 | Feature | How it works |
 | --- | --- |
-| Menu bar controls | Click the icon for the quick heater panel. See the room temperature, adjust the Eco target or turn off the heater. Switch between Eco, heat levels and Fan, and adjust supported fan speeds directly in the panel. Starting the heater requires confirmation. |
+| Menu bar controls | Click the icon for the quick device panel. See the room temperature, adjust the Eco target or turn off the heater. Switch between Eco, heat levels and Fan, and adjust supported fan speeds directly in the panel. Starting the heater requires confirmation. |
 | Heating indicator | On the Atom 316S, connect Dreo Home to turn the waves orange when the heater reports an active element. They return to neutral when the element rests or the reading gets stale. |
 | Full controls | Choose Eco, H1–H3 or fan only. Adjust the target in whole degrees Celsius or fine 1°F steps. Changes appear immediately and roll back on failure. |
 | Timers and alerts | Set a supported heater countdown or a Mac timer. Enable alerts for a rapid temperature drop or a cold room. |
@@ -85,7 +101,7 @@ If you installed DrePilot in your personal Applications folder, use `~/Applicati
 
 - Click the heat waves to change mode. In **Eco**, use − and + to adjust the target. In **Fan**, pick F1, F2 or F3 on supported heaters.
 - Right-click or Control-click the menu bar icon for **Advanced Controls**, **Refresh**, **Settings…** and **Quit DrePilot**. Open Settings here or press **⌘,** to choose whether to show room temperature or open DrePilot at login.
-- Press **⌘O** from the quick panel for Advanced Controls. If you have more than one heater, click the heater name to switch between them.
+- Press **⌘O** from the quick panel for Advanced Controls. If you have more than one device, click the device name to switch between them.
 - For the orange heating indicator, choose **Device → Connect Dreo Home**. The optional second sign-in enables activity reports and extra controls on the Atom 316S. Cloud updates can take a moment.
 - Close the window to keep DrePilot in the menu bar. A Mac timer needs DrePilot running on an awake, online Mac. A confirmed heater countdown runs on the heater itself.
 
@@ -117,13 +133,13 @@ Use **History** to see how quickly a room warms up. In **Timer &amp; alerts**, s
 
 ## Privacy and support
 
-DrePilot connects to Dreo’s services and can store session tokens in macOS Keychain. It never saves your password to disk. Optional [automatic renewal](Documentation/Guide.md#reconnecting-and-renewing-your-session) keeps a password-equivalent key in memory until you turn renewal off, quit or sign out. Temperature history stays on your Mac and can be cleared per heater. The website demo uses simulated data.
+DrePilot connects to Dreo’s services and can store session tokens in macOS Keychain. It never saves your password to disk. Optional [automatic renewal](Documentation/Guide.md#reconnecting-and-renewing-your-session) keeps a password-equivalent key in memory until you turn renewal off, quit or sign out. Temperature history stays on your Mac and can be cleared per device. The website demo uses simulated data.
 
-See the [user guide](Documentation/Guide.md) for pairing, troubleshooting and external sensor formats, or visit [DrePilot support](https://dleclere.github.io/DrePilot/support.html). When [reporting an issue](https://github.com/dleclere/DrePilot/issues), include the app version, macOS version and heater model. Remove account details, tokens, serial numbers and device identifiers.
+See the [user guide](Documentation/Guide.md) for pairing, troubleshooting and external sensor formats, and [GitHub Issues](https://github.com/dleclere/DrePilot/issues) for support. When [reporting an issue](https://github.com/dleclere/DrePilot/issues), include the app version, macOS version and device model. Remove account details, tokens, serial numbers and device identifiers.
 
 ## Build from source
 
-Use Xcode 26 or later to build with the macOS 26 SDK. The app runs on macOS 14 or later and has no third-party runtime dependencies. The build script signs the app locally by default. For the Apple-notarized app, use the [official release](https://github.com/dleclere/DrePilot/releases/tag/v1.8.4).
+Use Xcode 26 or later to build with the macOS 26 SDK. The app runs on macOS 14 or later and has no third-party runtime dependencies. The build script signs the app locally by default. For the Apple-notarized app, use the [official release](https://github.com/dleclere/DrePilot/releases/tag/v1.9.0).
 
 ```sh
 git clone https://github.com/dleclere/DrePilot.git

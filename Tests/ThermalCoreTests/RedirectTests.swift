@@ -26,8 +26,8 @@ final class RedirectTests: XCTestCase {
         let session = try await cloud.login(email: "example+heater@example.invalid", password: "fixture")
         XCTAssertEqual(session.region, "EU")
         _ = try await cloud.heaters(session)
-        XCTAssertEqual(requests.map { $0.httpMethod }, ["POST", "GET", "GET"])
-        XCTAssertEqual(requests.map { $0.url?.host }, [LoginRoute.usHost, LoginRoute.euHost, LoginRoute.euHost])
+        XCTAssertEqual(requests.map { $0.httpMethod }, ["POST", "GET", "GET", "GET"])
+        XCTAssertEqual(requests.map { $0.url?.host }, [LoginRoute.usHost, LoginRoute.euHost, LoginRoute.euHost, LoginRoute.euHost])
         let body = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(requests.first?.httpBody)) as? Object)
         XCTAssertEqual(body["email"] as? String, "example+heater@example.invalid")
         let next = requests[1]
@@ -51,7 +51,8 @@ final class RedirectTests: XCTestCase {
             let session = try await cloud.login(email: "fixture@example.invalid", password: "sample", route: .europe)
             let restored = try Session(session.raw)
             _ = try await cloud.heaters(restored)
-            XCTAssertEqual(hosts, [LoginRoute.euHost, token.hasSuffix(":NA") ? LoginRoute.usHost : LoginRoute.euHost])
+            let region = token.hasSuffix(":NA") ? LoginRoute.usHost : LoginRoute.euHost
+            XCTAssertEqual(hosts, [LoginRoute.euHost, region, region])
             XCTAssertEqual(restored.bearer, "fixture")
         }
     }

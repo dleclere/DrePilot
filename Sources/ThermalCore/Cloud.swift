@@ -18,11 +18,11 @@ public enum CloudError: LocalizedError, Equatable {
         case .limited: return "Dreo asked us to slow down. Wait a minute before refreshing."
         case .badData: return "Dreo returned an unfamiliar device response. Refresh to try again."
         case .rejected(403): return "Dreo denied access. Check your account and sign in again if needed."
-        case .rejected(let code): return "Dreo declined the request (code \(code)). Check the heater in Dreo Home."
+        case .rejected(let code): return "Dreo declined the request (code \(code)). Check the device in Dreo Home."
         case .network: return "Can’t reach Dreo. Check your internet connection and refresh."
-        case .incompatible: return "This control is unavailable with the current heater settings."
-        case .changed: return "The heater state changed. Check the latest reading before trying again."
-        case .notConfirmed: return "Dreo hasn’t confirmed the change. Check the heater before trying again."
+        case .incompatible: return "This control is unavailable with the current device settings."
+        case .changed: return "The device state changed. Check the latest reading before trying again."
+        case .notConfirmed: return "Dreo hasn’t confirmed the change. Check the device before trying again."
         }
     }
 }
@@ -166,21 +166,48 @@ public struct Cloud: HeaterService {
     }
 
     public func heaters(_ session: Session) async throws -> [Heater] {
-        // Match the heater-specific Home Assistant integration. Only try v2
-        // during discovery if the older list endpoint has been retired.
-        var v2 = false
-        let payload: Any
-        do { payload = try await request("device/list", session) }
+        // The two list versions can return different subsets of the same home.
+        // Keep each unit on its discovery API for both reads and writes.
+        let legacy: [Heater]
+        do { legacy = try await list(session, v2: false) }
         catch CloudError.rejected(let code) where [404, 410].contains(code) {
-            v2 = true
-            payload = try await request("device/list", session, v2: true)
+            return ordered(try await list(session, v2: true))
         }
+        do {
+            let current = try await list(session, v2: true)
+            return ordered(legacy + current)
+        } catch CloudError.session { throw CloudError.session }
+        catch CloudError.limited { throw CloudError.limited }
+        catch CloudError.rejected(let code) where [404, 410].contains(code) { return ordered(legacy) }
+        catch {
+            guard !legacy.isEmpty else { throw error }
+            return ordered(legacy)
+        }
+    }
+
+    private func list(_ session: Session, v2: Bool) async throws -> [Heater] {
+        let payload = try await request("device/list", session, v2: v2)
         let wrapper = payload as? Object
         guard let items = payload as? [Object] ?? ["devices", "deviceList", "list", "items", "records"]
             .compactMap({ wrapper?[$0] as? [Object] }).first else { throw CloudError.badData }
-        var unique = Set<String>()
-        let devices = items.compactMap { Heater($0, v2: v2) }.filter { unique.insert($0.id).inserted }
-        return devices.sorted { ($0.isAtom ? 0 : 1, $0.name, $0.id) < ($1.isAtom ? 0 : 1, $1.name, $1.id) }
+        return items.compactMap { Heater($0, v2: v2) }
+    }
+
+    private func ordered(_ devices: [Heater]) -> [Heater] {
+        let groups = Dictionary(grouping: devices, by: \.id)
+        let unique = groups.values.compactMap { group -> Heater? in
+            guard let first = group.first, group.allSatisfy({ $0.isFan == first.isFan }) else { return nil }
+            // Prefer a usable control profile over a list entry with just a name
+            // or sensor metadata. Break ties with v2 for fans and v1 for heaters.
+            func quality(_ device: Heater) -> (Int, Int) {
+                let profile = device.isFan ? device.fanConfig : device.climate
+                let capability = !profile.isEmpty ? 2 : (!device.config.isEmpty ? 1 : 0)
+                return (capability, device.v2 == device.isFan ? 1 : 0)
+            }
+            return group.max { quality($0) < quality($1) }
+        }
+        func rank(_ device: Heater) -> Int { device.isAtom ? 0 : (device.isFan ? 2 : 1) }
+        return unique.sorted { (rank($0), $0.name, $0.id) < (rank($1), $1.name, $1.id) }
     }
 
     public func read(_ device: Heater, _ session: Session) async throws -> Reading {

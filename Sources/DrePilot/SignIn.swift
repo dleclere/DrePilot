@@ -85,7 +85,7 @@ struct SignIn: View {
                     Text("Menu bar controls")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(Color.ink)
-                    Text("Click the heat waves for quick controls. Right-click for Advanced Controls and Settings.")
+                    Text("Click the menu bar icon for quick controls. Right-click for Advanced Controls and Settings.")
                         .font(.callout)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(Color.dim)
@@ -116,11 +116,11 @@ struct SignIn: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(model.signInHint == nil ? "Connect your heater" : "Sign in again")
+            Text(model.signInHint == nil ? "Connect your Dreo" : "Sign in again")
                 .font(.title.weight(.semibold))
                 .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Use the Dreo Home account linked to your heater. Signing in only reads its current settings.")
+            Text("Use the Dreo Home account linked to your heater or fan. Signing in only reads its current settings.")
                 .font(.callout)
                 .foregroundStyle(Color.dim)
                 .fixedSize(horizontal: false, vertical: true)

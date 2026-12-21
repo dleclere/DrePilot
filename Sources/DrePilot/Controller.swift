@@ -85,6 +85,7 @@ final class Controller: ObservableObject {
     private var timerInFlight = false
     var pendingTimer: Bool { localEnd != nil || timerInFlight }
     private var preview = PreviewHeater()
+    private var previewFan = PreviewHeater.fan()
     private var session: Session?
     private var saved = false
     private var restored = false
@@ -222,7 +223,8 @@ final class Controller: ObservableObject {
         demo = true
         signedIn = true
         preview = PreviewHeater(nativeFahrenheit: true)
-        devices = [preview.device]
+        previewFan = .fan()
+        devices = [preview.device, previewFan.device]
         selected = preview.device
         prepare(preview.device)
         reported = try? preview.read()
@@ -294,12 +296,17 @@ final class Controller: ObservableObject {
             let current = list.first { $0.id == preferred }
             if signInHint != nil, preferred != nil, current == nil { forgetHome() }
             signInHint = nil
+            if pendingTimer, let selected,
+               current?.model != selected.model || current?.family != selected.family {
+                cancelMacTimer()
+                let message = "Dreo no longer lists the selected device. Mac timer cancelled. Check the device now."
+                warning = message
+                notify(message)
+            }
             if let first = current ?? list.first { await choose(first) }
             else {
                 nextPoll = .distantFuture
-                let pending = pendingTimer
                 reset(); selected = nil; reported = nil
-                if pending { notify("Dreo no longer lists this heater. Mac timer cancelled. Check the heater now.") }
             }
         } catch {
             guard ticket == generation else { return }
@@ -310,13 +317,17 @@ final class Controller: ObservableObject {
         }
     }
 
-    func choose(_ device: Heater) async {
-        guard !busy, !syncing, !demo, !renewing, devices.contains(where: { $0.id == device.id }) else { return }
-        if pendingTimer && selected?.id != device.id { notice = "Cancel the Mac timer before switching heaters."; return }
+    func choose(_ candidate: Heater) async {
+        guard !busy, !syncing, !renewing, !timerInFlight,
+              let device = devices.first(where: { $0.id == candidate.id }) else { return }
+        if pendingTimer && selected?.id != device.id { notice = "Cancel the Mac timer before switching devices."; return }
         generation += 1
         pollTask?.cancel()
         pollTask = nil
-        if selected?.id != device.id { reset(); prepare(device) }
+        if selected?.id != device.id || selected?.model != device.model || selected?.family != device.family {
+            reset()
+            prepare(device)
+        }
         refreshing = false
         selected = device
         reported = nil
@@ -330,7 +341,7 @@ final class Controller: ObservableObject {
         if !demo && (!connectionReady || Date() < limitedUntil) { return }
         if automatic && Date() < nextPoll { return }
         if demo {
-            reported = try? preview.read()
+            reported = try? (device.isFan ? previewFan : preview).read()
             nextPoll = Date().addingTimeInterval(15)
             if !automatic { notice = nil }
             return
@@ -437,7 +448,7 @@ final class Controller: ObservableObject {
             let pending = pendingTimer
             endSession(expired: true)
             if pending {
-                warning = "Mac timer cancelled because the session expired. Check the heater now."
+                warning = "Mac timer cancelled because the session expired. Check the device now."
                 if let warning { notify(warning); notice = warning; return }
             }
         }
@@ -508,7 +519,7 @@ extension Controller {
         guard available(action), let reading, selected?.id == id, reading.device.id == id,
               let change = try? reading.change(action) else { return }
         if demo {
-            reported = try? preview.apply(change)
+            reported = try? (reading.device.isFan ? previewFan.apply(change) : preview.apply(change))
             return
         }
         enqueue(Adjustment(request: .standard(change), baseline: reading))
@@ -550,7 +561,7 @@ extension Controller {
             next.removeAll { edit in
                 guard edit.id != executing else { return false }
                 switch edit.setting {
-                case .target, .mode, .fan, .power: return true
+                case .target, .mode, .fan, .swing, .power: return true
                 default: return false
                 }
             }
@@ -583,7 +594,7 @@ extension Controller {
             }
         }
         while ticket == generation, let item = pending.first {
-            if item.setting == .target {
+            if item.setting == .target || item.setting == .fan {
                 // Wait for a short pause in a run of +/- clicks. Only unissued
                 // values are replaced. Never resend a submitted change.
                 await wait(160_000_000)
@@ -638,7 +649,7 @@ extension Controller {
                     // A subsequent off click can cancel a start right up to dispatch.
                     if pending.dropFirst().contains(where: \.turnsOff) { return }
                     guard latest.on == false, latest.modeID == baseline.modeID,
-                          latest.preciseTarget == baseline.preciseTarget else { throw CloudError.changed }
+                          latest.fanSpeed == baseline.fanSpeed, latest.preciseTarget == baseline.preciseTarget else { throw CloudError.changed }
                 }
             }
             guard let latest = reported, latest.device.id == device.id else { throw CloudError.changed }
@@ -731,7 +742,8 @@ extension Controller {
     }
 
     private func prepare(_ device: Heater) {
-        if demo || production || historyDirectory != nil {
+        let enableHistory = demo ? !device.isFan : (production || historyDirectory != nil)
+        if enableHistory {
             history = History(deviceID: device.id, demo: demo, directory: historyDirectory)
             samples = history?.samples ?? []
         }
@@ -744,7 +756,7 @@ extension Controller {
         glow = preference("glow")
         fine = preference("fine", fallback: true)
         showMenuTemperature = preference("showMenu")
-        if demo { linked = true; external = 19.4; hasSensor = true }
+        if demo && device.isAtom { linked = true; external = 19.4; hasSensor = true }
     }
 
     func flushHistory() { history?.flush() }
@@ -791,14 +803,15 @@ extension Controller {
     private func recordReading() {
         guard let r = reported, r.online, selected?.id == r.device.id else { return }
         if r.on == false { localEnd = nil }
-        if demo { reportedHome = .simulated(r, previous: reportedHome) }
+        if demo && r.device.isAtom { reportedHome = .simulated(r, previous: reportedHome) }
         guard let temp = r.room, let history else { return }
-        let heating = r.on == true && r.device.modes.contains { $0.id == r.modeID && !$0.isFan }
+        let heating = !r.device.isFan && r.on == true && r.device.modes.contains { $0.id == r.modeID && !$0.isFan }
         let target = r.canSetTarget ? r.preciseTarget : nil
         if let last = samples.last, (0..<58).contains(r.time.timeIntervalSince(last.date)),
            last.heating == heating && last.target == target && last.room == temp && last.external == external { return }
         let drop = history.record(Sample(date: r.time, room: temp, target: target, external: external, heating: heating))
         samples = history.samples
+        guard !r.device.isFan else { return }
         if drop { reportWindow("Room temperature fell by at least 2°C in five minutes while heating. Check for an open window.") }
         if coldAlert && temp <= 5 && r.time.timeIntervalSince(lastCold) >= 1200 {
             lastCold = r.time
@@ -885,7 +898,7 @@ extension Controller {
         if !demo, !connectionReady {
             if let end = localEnd, now.timeIntervalSince(end) >= 60 {
                 localEnd = nil
-                notify("Mac timer missed its deadline. Check the heater now.")
+                notify("Mac timer missed its deadline. Check the device now.")
             }
             return
         }
@@ -900,7 +913,7 @@ extension Controller {
             nextPoll = .distantPast
             homeNext = .distantPast
         }
-        if demo, let end = reportedHome?.offDate, end <= now {
+        if demo, selected?.isAtom == true, let end = reportedHome?.offDate, end <= now {
             reported = try? preview.read()
             await send(.power(false), for: "preview")
             return
@@ -909,7 +922,7 @@ extension Controller {
             let ticket = generation
             localEnd = nil
             guard now.timeIntervalSince(end) < 60 else {
-                notify("Mac timer missed its deadline. Check the heater now.")
+                notify("Mac timer missed its deadline. Check the device now.")
                 return
             }
             // Resolve power again before the only allowed timer action.
@@ -925,8 +938,9 @@ extension Controller {
             }
             guard generation == ticket else { return }
             if reported?.on == false && reported?.online == true && !failedRead {
-                event = "Mac timer finished. Dreo reports the heater is off."
-            } else { notify("Mac timer could not confirm power off. Check the heater now.") }
+                let kind = selected?.isFan == true ? "fan" : "heater"
+                event = "Mac timer finished. Dreo reports the \(kind) is off."
+            } else { notify("Mac timer could not confirm power off. Check the device now.") }
             return
         }
         guard demo || now >= nextPoll else { return }

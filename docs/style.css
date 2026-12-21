@@ -182,3 +182,11 @@ footer p{margin-right:auto;color:var(--muted);font-size:14px;font-weight:400}
  .actions{flex-direction:column;gap:9px}.bar>.switches{display:none}.bar{gap:10px}.panel{padding:12px;width:94%}.panel-bottom{font-size:12px}.target>button{width:34px}.room{gap:6px}.requirements{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
+
+.fan-tour .showcase{grid-template-columns:36% 59%;gap:5%}
+.fan-copy p{max-width:410px;margin-bottom:15px;color:var(--muted);text-wrap:pretty}
+.fan-copy .text-link{margin-top:24px;color:var(--rust)}
+.fan-copy .text-link:hover,.install .text-link:hover{text-decoration:underline}
+.fan-tour .sample-note{margin-top:14px}
+.install .text-link{margin-top:8px}
+@media(max-width:850px){.fan-tour .showcase{grid-template-columns:1fr;gap:28px}}
