@@ -31,8 +31,9 @@ function update() {
   target.textContent = celsius.toFixed(1) + '°C';
   find('#less').disabled = fahrenheit === 41;
   find('#more').disabled = fahrenheit === 85;
-  find('#hint').textContent = !power ? 'Demo heater off' : fan ? 'Try a fan speed' :
-    !eco ? 'Try Eco to set a target' : active ? 'Try a mode or adjust the target' : 'Target reached · heating paused';
+  find('#hint').textContent = !power ? 'The demo heater is off.' : fan ? 'The fan runs without heat.' :
+    !eco ? 'Switch to Eco to set a temperature.' :
+    active ? 'Try lowering the target below 19.4°C.' : 'The room is warm enough. Heating paused.';
 }
 for (const button of modes) button.onclick = () => { selectedMode = button.textContent; update(); };
 for (const button of speeds) button.onclick = () => { speed = button.textContent; update(); };

@@ -10,13 +10,13 @@ button:disabled{cursor:default;opacity:.45}
 .symbols{position:absolute;width:0;height:0}
 .ico{height:20px;width:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 .small{width:15px;height:15px}
-header,nav,.brand,.repo,.actions,.text-link,.button,.version,footer{display:flex;align-items:center}
+header,nav,.brand,.help,.actions,.text-link,.button,.version,footer{display:flex;align-items:center}
 header{justify-content:space-between;height:96px}
 .brand{margin-left:-4px;font:720 25px/1 var(--round);letter-spacing:-1px;gap:6px}
 nav{gap:34px}
-nav,.repo,footer{font-size:15px;font-weight:540}
-.repo{gap:9px;padding:9px 16px;border-radius:24px;border:1px solid #dbd4ca}
-.repo:hover{background:#f8f0e7}
+nav,.help,footer{font-size:15px;font-weight:540}
+.help{gap:9px;padding:9px 16px;border-radius:24px;border:1px solid #dbd4ca}
+.help:hover{background:#f8f0e7}
 nav a:hover,footer a:hover{color:var(--rust)}
 .hero{display:grid;grid-template-columns:46% 51%;gap:3%;align-items:center;padding-block:52px 92px}
 .version{width:fit-content;font-size:13px;font-weight:550;gap:8px;color:#844021;background:#ffefdf;padding:5px 12px;border-radius:30px}
@@ -72,7 +72,6 @@ output{font-size:18px;font-weight:600;min-width:70px;font-variant-numeric:tabula
 #reopen{background:var(--paper);padding:12px 20px;border-radius:24px;box-shadow:0 6px 14px #7b291d38;font-weight:600}
 .try{color:white;position:absolute;bottom:21px;width:100%;font-size:14px;font-weight:570;text-align:center;text-shadow:0 1px 4px #4c120ca8}
 .tour{border-top:1px solid var(--line);padding:78px 0 88px}
-.eyebrow{font-size:13px;letter-spacing:.13em;text-transform:uppercase;color:var(--rust);font-weight:660}
 h2{font-size:clamp(37px,4vw,55px);font-weight:660;line-height:1.1;letter-spacing:-.042em;margin:13px 0 19px;text-wrap:balance}
 .tour-intro{text-align:center;margin-bottom:54px}
 .tour-intro p{max-width:650px;margin:auto;font-size:18px;text-wrap:balance}
@@ -118,10 +117,9 @@ html:has(#viewer[open]){overflow:hidden}
 @media(max-height:510px){#viewer img{max-height:56dvh}#caption{font-size:13px;margin-top:6px}}
 .choosers button{display:block;text-align:left;width:100%;border-top:1px solid var(--line);padding:23px 0;font-size:22px;line-height:1.28;letter-spacing:-.035em;font-weight:610;color:#6d655e}
 .choosers button:last-child{border-bottom:1px solid var(--line)}
-.choosers span{font:500 13px ui-monospace,monospace;margin-right:19px;color:#8c8177}
 .choosers button[aria-pressed=true]{color:var(--ink)}
-.choosers button[aria-pressed=true] span,.choosers button:hover{color:var(--rust)}
-.choosers p{display:none;letter-spacing:-.01em;margin:12px 0 0 34px;color:var(--muted);font-size:16px;font-weight:400;line-height:1.55}
+.choosers button:hover{color:var(--rust)}
+.choosers p{display:none;letter-spacing:-.01em;margin:12px 0 0;color:var(--muted);font-size:16px;font-weight:400;line-height:1.55}
 .choosers button[aria-pressed=true] p{display:block}
 .install{background:#f9eddf;padding:76px 0}
 ol{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:6%;padding:0;margin:45px 0 40px;counter-reset:step}
@@ -170,7 +168,7 @@ footer p{margin-right:auto;color:var(--muted);font-size:14px;font-weight:400}
  .widget-shots .large,.widget-shots .wide{grid-area:auto;max-width:329px}
  #caption{font-size:13px}#viewer img{max-height:min(69dvh,100dvh - 170px)}
 
- header{height:72px}nav{display:none}.brand{font-size:22px}.brand img{width:39px;height:39px}.repo{font-size:14px;padding:7px 13px}
+ header{height:72px}nav{display:none}.brand{font-size:22px}.brand img{width:39px;height:39px}.help{font-size:14px;padding:7px 13px}
  .hero{gap:32px;padding:28px 0 52px}h1{margin:21px 0 18px;font-size:clamp(42px,12.4vw,66px)}
  .pitch>p{font-size:17px;line-height:1.45;text-wrap:balance}.actions{margin:25px 0 12px;gap:16px}.text-link,.button{font-size:14px;gap:6px}.button{padding:14px 16px;border-radius:12px}
  .requirements{font-size:12px}.desktop{border-radius:23px;min-height:455px}.bar{height:36px;font-size:13px;gap:12px;padding-inline:12px}.bar>svg{height:14px}.indicator{padding:2px 6px}.indicator svg{width:18px}

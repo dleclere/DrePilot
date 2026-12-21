@@ -28,6 +28,8 @@ DrePilot 1.8.1 checks for fresh readings when your Mac wakes or switches network
 
 In direct downloads from 1.8.1, open **Settings → Check for Updates** to check the latest public GitHub release. This check runs only when you request it and sends no heater or Dreo account details. If an update is available, open the release, download and expand the ZIP, quit DrePilot, and replace the existing app in the same Applications folder. Check for a running Mac timer before quitting. The Mac App Store handles updates for its own builds.
 
+**Upgrading from 1.7.0?** The signing identity changed in 1.7.1. macOS may ask for permission to restore each saved Dreo session from Keychain. Check that the request comes from DrePilot before approving it. If your readings are already updating, no action is needed.
+
 ## Get around the Mac app
 
 DrePilot follows your Mac’s Light, Dark or Auto appearance. On macOS 26 and later, the toolbar and action buttons use Liquid Glass. Earlier supported versions use standard Mac controls.
