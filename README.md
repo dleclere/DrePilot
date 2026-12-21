@@ -15,7 +15,6 @@ DrePilot is a free, open-source macOS app for checking room temperature, adjusti
 </p>
 
 <p align="center">
-  <strong>Signed with Developer ID · Notarized by Apple</strong><br>
   macOS 14+ &nbsp; · &nbsp; Apple silicon and Intel &nbsp; · &nbsp; <a href="LICENSE">MIT License</a>
 </p>
 
