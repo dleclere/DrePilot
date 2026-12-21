@@ -12,6 +12,8 @@ final class InMemorySessions: SessionStore {
 final class FixtureService: Transport {
     var device = "unit"
     var heaterIDs = ["unit"]
+    var appliances: [Object]?
+    var homeEntries: [Object]?
     var model = "DR-HSH006S"
     var state: Object = ["connected": true, "power_switch": true, "mode": "eco", "temperature": 68,
                          "ecolevel": 70, "hvacmode": "heat", "childlock_switch": false]
@@ -49,6 +51,7 @@ final class FixtureService: Transport {
             return try wrap(["access_token":"example-open:EU"])
         case "/api/v2/device/list": return try wrap([])
         case "/api/device/list":
+            if let appliances { return try wrap(appliances) }
             return try wrap(heaterIDs.map { id in
                 ["model": "DR-HSH006S", "deviceSn": id, "config": PreviewHeater(nativeFahrenheit: true).device.config] as Object
             })
@@ -63,6 +66,7 @@ final class FixtureService: Transport {
             if apply { state.merge(fields) { _, fresh in fresh } }
             return try wrap(["accepted": true])
         case "/api/v2/user-device/device/list":
+            if let homeEntries { return try wrap(["list": homeEntries]) }
             return try wrap(["list": [["sn":device, "model":model,
                                         "controlsConf":["hshConfig":["isSupportFanLevel":listAllowsFan]]] as Object]])
         case "/api/user-device/device/state":
@@ -277,6 +281,12 @@ final class ExtrasTests: XCTestCase {
         await model.refresh()
         XCTAssertFalse(model.canSend(.fan(3)))
         fake.mobile["mode"] = "coolair"
+        await model.refresh()
+        // The list advertises speed support, but the current speed is still missing.
+        XCTAssertFalse(model.canSend(.fan(1)))
+        await model.sendHome(.fan(1), for: "unit")
+        XCTAssertTrue(fake.sent.isEmpty)
+        fake.mobile["coollevel"] = 2
         await model.refresh()
         XCTAssertFalse(model.canSend(.fan(4)))
         for n in 1...3 {

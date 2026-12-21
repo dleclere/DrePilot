@@ -11,7 +11,7 @@ extension Controller {
     }
 
     func currentHome(at now: Date) -> HomeState? {
-        guard linked, let h = reportedHome, h.online, h.id == currentReading(at: now)?.device.id,
+        guard linked, let h = reportedHome, h.online, let current = currentReading(at: now), h.matches(current.device),
               (0...45).contains(now.timeIntervalSince(h.time)) else { return nil }
         return h
     }

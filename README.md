@@ -7,7 +7,7 @@
 <p align="center">Control your Dreo heater or fan from the menu bar on your Mac.</p>
 
 <p align="center">
-  <a href="https://github.com/dleclere/DrePilot/releases/download/v1.9.0/DrePilot-1.9.0.zip"><strong>Download DrePilot 1.9.0 for Mac</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/dleclere/DrePilot/releases/download/v1.10.0/DrePilot-1.10.0.zip"><strong>Download DrePilot 1.10.0 for Mac</strong></a> &nbsp; · &nbsp;
   <a href="https://dleclere.github.io/DrePilot/#demo">Try it in your browser</a> &nbsp; · &nbsp;
   <a href="Documentation/Guide.md">User guide</a> &nbsp; · &nbsp;
   <a href="https://github.com/dleclere/DrePilot/releases">What’s new</a>
@@ -42,7 +42,7 @@ You can try both a heater and a fan without an account. Choose **Try offline pre
 
 To control your own heater or fan, pair it in Dreo Home on your phone first.
 
-1. [Download DrePilot for Mac](https://github.com/dleclere/DrePilot/releases/download/v1.9.0/DrePilot-1.9.0.zip). If you see a ZIP file in Downloads, double-click it.
+1. [Download DrePilot for Mac](https://github.com/dleclere/DrePilot/releases/download/v1.10.0/DrePilot-1.10.0.zip). If you see a ZIP file in Downloads, double-click it.
 2. Drag **DrePilot** into **Applications** and open it. If you’re updating, quit the old version before replacing it.
 3. Look for **three heat waves** near the clock. DrePilot starts there, with no window or Dock icon. Click the waves and choose **Sign In**.
 4. Enter your Dreo account details or choose **Try offline preview**. For a UK or EU account, select **Europe (UK / EU)**.
@@ -65,7 +65,13 @@ To control your own heater or fan, pair it in Dreo Home on your phone first.
 
 ### Heating
 
-In **Eco**, use **−** and **+** to set the temperature you want. On the Atom 316S, choose **Device → Connect Dreo Home** to see when it’s actually heating. The waves turn orange while the heating element is on. They go grey when it’s resting or the last reading is out of date.
+In **Eco**, use **−** and **+** to set the temperature. To see whether your heater is actually heating, choose **Device → Connect Dreo Home**. The waves turn orange when a recent reading confirms the element is on. They go grey when it’s resting or the reading is out of date.
+
+You can try the extra connection with any paired heater. Once DrePilot matches it to the same heater in Dreo Home, it checks which readings and controls that heater reports, such as temperature calibration or a heater timer. Standalone fans use the regular sign-in.
+
+<p align="center">
+  <a href="docs/assets/device.webp"><img src="docs/assets/device.webp" width="70%" alt="DrePilot 1.10.0 offline preview showing the heater’s supported features, temperature calibration, open-window detection and heating activity"></a>
+</p>
 
 Open **History** to see how long the room took to warm up. You can look back over seven days or [compare readings with another thermometer](Documentation/Guide.md#history-and-an-optional-thermometer).
 

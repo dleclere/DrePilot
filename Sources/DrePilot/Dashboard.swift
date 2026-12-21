@@ -351,18 +351,12 @@ struct Dashboard: View {
             }
             modeControls(r, inlineSteps: inlineStep && chooseStep)
             if !standaloneFan && r.fanOnly && isOn {
-                if r.fanSpeedRange != nil {
+                if r.fanSpeedRange != nil, r.fanSpeed != nil {
                     NativeFanSpeedRow(model: model, reading: r)
-                } else if model.currentHome(at: Date()) != nil, model.home?.hasFan == true, let speed = model.home?.fan {
+                } else if let speed = model.currentHome(at: Date())?.fan {
                     FanSpeedPicker(model: model, deviceID: r.device.id, speed: speed)
-                } else {
-                    HStack {
-                        Text("Fan speed").fontWeight(.medium)
-                        Spacer()
-                        if model.linked { Text("Unavailable").foregroundStyle(Color.dim) }
-                        else if r.device.isAtom { Button("Connect Dreo Home") { model.page = .device }.buttonStyle(.link) }
-                        else { Text("Unsupported").foregroundStyle(Color.dim) }
-                    }
+                } else if !model.linked {
+                    Button("Connect Dreo Home to check fan speeds") { model.page = .device }.buttonStyle(.link)
                 }
             } else if !inlineStep && chooseStep {
                 HStack {

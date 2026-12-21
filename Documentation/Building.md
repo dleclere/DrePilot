@@ -20,14 +20,14 @@ The build script creates a universal app for Apple silicon and Intel. It uses ad
 
 ## Verify a download
 
-To check the ZIP, save the [SHA-256 checksum file](https://github.com/dleclere/DrePilot/releases/download/v1.9.0/DrePilot-1.9.0.zip.sha256) alongside the original ZIP in Downloads. Then run this in Terminal.
+To check the ZIP, save the [SHA-256 checksum file](https://github.com/dleclere/DrePilot/releases/download/v1.10.0/DrePilot-1.10.0.zip.sha256) alongside the original ZIP in Downloads. Then run this in Terminal.
 
 ```sh
 cd ~/Downloads
-shasum -a 256 -c DrePilot-1.9.0.zip.sha256
+shasum -a 256 -c DrePilot-1.10.0.zip.sha256
 ```
 
-The expected result is `DrePilot-1.9.0.zip: OK`.
+The expected result is `DrePilot-1.10.0.zip: OK`.
 
 To check the installed app with Gatekeeper, run this command.
 

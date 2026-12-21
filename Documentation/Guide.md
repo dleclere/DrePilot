@@ -60,7 +60,7 @@ Choose the fan from **Devices**. The menu bar changes to a fan icon. Click it to
 - **Timer** lets your Mac send an off request. Leave DrePilot open and the Mac awake, online and signed in. Cancel the Mac timer before selecting another device.
 - **Temperature** appears when Dreo supplies a room reading and a known unit. A fan without a temperature sensor can still report speed and mode.
 
-DrePilot works with devices that Dreo exposes to its cloud integration. If a control is missing, check the device in Dreo Home. Some settings, including lighting effects and mist levels, still require Dreo Home. The separate **Connect Dreo Home** sign-in is for the Atom 316S only.
+DrePilot works with devices that Dreo exposes to its cloud integration. If a control is missing, check the device in Dreo Home. Some settings, including lighting effects and mist levels, still require Dreo Home. Fans use the regular DrePilot sign-in.
 
 ## Use the menu bar
 
@@ -95,9 +95,13 @@ Widgets use a small shared file on this Mac containing the device name, readings
 
 ## Optional Dreo Home connection
 
-For the Atom 316S, open **Device → Connect Dreo Home…** to enable extra controls and diagnostics. This community integration uses a separate sign-in and checks that the account contains the same DR-HSH006S heater. Enter credentials only in the app. Select **Keep this extra session in Keychain** to restore it later.
+Choose **Device → Connect Dreo Home…** and sign in with the account paired with your heater. Enter your details only in the app. Select **Keep this extra session in Keychain** if you want to stay connected after you quit.
 
-Depending on the heater and firmware, the connection can provide fan speeds F1–F3, calibration from −2°C to +2°C, the heater’s open-window detection setting and a heater sleep timer. Calibration changes the heater’s reported room temperature and can affect thermostat behavior. **Device** also shows reported element activity, faults, cooldown, schedules, timers and network or firmware details where available. Schedules and power-on timers are read-only.
+You can try this connection with any paired heater. When you select a heater, DrePilot checks its serial number and model against your Dreo Home account. It reads the settings without changing them. You can switch heaters without signing in again while that session is valid.
+
+After a match, DrePilot checks each extra feature individually. **Device** shows the readings and controls it can confirm from what your heater reports. These can include heating activity, temperature calibration, open-window detection, fan speeds and a sleep timer. Calibration can affect how your heater maintains room temperature. If the heater reports a speed outside the usual F1–F3 controls but gives no speed range, DrePilot shows the reading without offering a speed change.
+
+The diagnostics panel can also show faults, cooldown, schedules, timers, Wi-Fi signal and firmware versions. Schedules and power-on timers are read-only.
 
 Disconnecting leaves the heater’s settings in place. Standard controls remain available if the extra sign-in fails.
 

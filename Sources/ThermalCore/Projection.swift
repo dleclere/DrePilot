@@ -50,9 +50,16 @@ public extension Reading {
 public extension HomeState {
     /// Returns a local projection of a Home control while retaining snapshot metadata.
     func projecting(_ action: HomeAction, at date: Date) -> HomeState {
+        let fields = action.fields(now: date)
+        // Optimistic updates must not recreate a control that disappeared on refresh.
+        switch action {
+        case .offset where offset == nil, .window where window == nil,
+             .timer where timerOff == nil, .fan where !hasFan: return self
+        default: break
+        }
         var projected = values
-        projected.merge(action.fields(now: date)) { _, new in new }
-        return HomeState(id: id, values: projected, fanSupported: fanSupported, time: time)
+        projected.merge(fields) { _, new in new }
+        return HomeState(id: id, values: projected, profile: profile, time: time)
     }
 
     /// Projects the Home side of a pending Open API action. Only values shared
@@ -69,6 +76,6 @@ public extension HomeState {
         case .target, .nativeTarget, .toggle, .fanSpeed, .swing:
             return self
         }
-        return HomeState(id: id, values: projected, fanSupported: fanSupported, time: time)
+        return HomeState(id: id, values: projected, profile: profile, time: time)
     }
 }

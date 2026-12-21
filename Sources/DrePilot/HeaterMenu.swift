@@ -93,9 +93,9 @@ struct HeaterMenu: View {
                         step(1, reading)
                     }
                 } else if current, reading.on == true, reading.fanOnly {
-                    if reading.fanSpeedRange != nil {
+                    if reading.fanSpeedRange != nil, reading.fanSpeed != nil {
                         NativeFanSpeedRow(model: model, reading: reading)
-                    } else if model.currentHome(at: Date()) != nil, let home = model.home, home.hasFan, let speed = home.fan {
+                    } else if let home = model.currentHome(at: Date()), let speed = home.fan {
                         FanSpeedPicker(model: model, deviceID: reading.device.id, speed: speed)
                     }
                 }
@@ -368,14 +368,27 @@ struct FanSpeedPicker: View {
     let speed: Int
 
     var body: some View {
+        let current = model.home.flatMap { $0.id == deviceID ? $0.fan : nil } ?? speed
+        let range = model.currentHome(at: Date())?.fanRange
         HStack {
             Text("Fan speed")
             Spacer()
-            QuickSegments("Fan speed", titles: ["F1", "F2", "F3"], selected: speed - 1) { index in
-                model.requestHome(.fan(index + 1), for: deviceID)
+            if let range, range == 1...3 {
+                QuickSegments("Fan speed", titles: ["F1", "F2", "F3"], selected: current - 1) { index in
+                    model.requestHome(.fan(index + 1), for: deviceID)
+                }
+                .disabled(!range.contains { model.canSend(.fan($0)) })
+                .frame(width: 156)
+            } else if let range, range.count > 1 {
+                Menu(current.formatted()) {
+                    ForEach(range, id: \.self) { value in
+                        Button(value.formatted()) { model.requestHome(.fan(value), for: deviceID) }
+                            .disabled(!model.canSend(.fan(value)))
+                    }
+                }.fixedSize()
+            } else {
+                Text(current.formatted()).monospacedDigit()
             }
-            .disabled(!(1...3).contains { model.canSend(.fan($0)) })
-            .frame(width: 156)
         }
     }
 }

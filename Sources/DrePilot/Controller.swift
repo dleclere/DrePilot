@@ -53,6 +53,9 @@ final class Controller: ObservableObject {
     private var homeNext = Date.distantPast
     private let homeAPI: HomeAPI
     private let homeStore: SessionStore
+    // Only account credentials survive device selection. A link, its capabilities
+    // and its most recent readings always belong to a single matched heater.
+    private var homeAccount: Session?
     private var homeRetryToken: Session?
     private var homeNeedsUnlock = false
     private var homeUnlockFailed = false
@@ -325,14 +328,23 @@ final class Controller: ObservableObject {
         pollTask?.cancel()
         pollTask = nil
         if selected?.id != device.id || selected?.model != device.model || selected?.family != device.family {
-            reset()
+            reset(keepingHomeAccount: true)
             prepare(device)
+        } else if link != nil {
+            // Find Devices can supply a new control profile for the same serial.
+            link = nil
+            linked = false
+            reportedHome = nil
+            homeNext = .distantPast
         }
         refreshing = false
         selected = device
         reported = nil
         notice = nil
-        homeNeedsUnlock = production && saved && link == nil && device.isAtom && UserDefaults.standard.bool(forKey: "savedHome")
+        if !device.isFan, !demo, link == nil {
+            homeRetryToken = homeAccount ?? homeRetryToken
+            homeNeedsUnlock = homeRetryToken == nil && production && saved && UserDefaults.standard.bool(forKey: "savedHome")
+        }
         await refresh()
     }
 
@@ -491,7 +503,8 @@ extension Controller {
     }
 
     func canSend(_ action: HomeAction) -> Bool {
-        guard signedIn, !failedRead, !busy, !renewing, Date() >= homeLimitedUntil, let home, let reading, selected?.id == reading.device.id,
+        guard signedIn, linked, !failedRead, !busy, !renewing, Date() >= homeLimitedUntil,
+              let home, let reading, selected?.id == reading.device.id,
               home.permits(action, reading: reading) else { return false }
         if case .timer = action, pendingTimer { return false }
         return true
@@ -756,7 +769,7 @@ extension Controller {
         glow = preference("glow")
         fine = preference("fine", fallback: true)
         showMenuTemperature = preference("showMenu")
-        if demo && device.isAtom { linked = true; external = 19.4; hasSensor = true }
+        if demo && !device.isFan { linked = true; external = 19.4; hasSensor = true }
     }
 
     func flushHistory() { history?.flush() }
@@ -768,7 +781,7 @@ extension Controller {
         flushHistory()
     }
 
-    private func reset() {
+    private func reset(keepingHomeAccount: Bool = false) {
         syncTask?.cancel()
         syncTask = nil
         pollTask?.cancel()
@@ -787,9 +800,12 @@ extension Controller {
         homeNeedsUnlock = false
         homeUnlockFailed = false
         homeRetryToken = nil
-        homeRenewal = nil
-        homeRenewAfter = .distantPast
-        homeLimitedUntil = .distantPast
+        if !keepingHomeAccount {
+            homeAccount = nil
+            homeRenewal = nil
+            homeRenewAfter = .distantPast
+            homeLimitedUntil = .distantPast
+        }
         homeNext = .distantPast
         link = nil
         linked = false
@@ -803,7 +819,7 @@ extension Controller {
     private func recordReading() {
         guard let r = reported, r.online, selected?.id == r.device.id else { return }
         if r.on == false { localEnd = nil }
-        if demo && r.device.isAtom { reportedHome = .simulated(r, previous: reportedHome) }
+        if demo && !r.device.isFan { reportedHome = .simulated(r, previous: reportedHome) }
         guard let temp = r.room, let history else { return }
         let heating = !r.device.isFan && r.on == true && r.device.modes.contains { $0.id == r.modeID && !$0.isFan }
         let target = r.canSetTarget ? r.preciseTarget : nil
@@ -913,7 +929,7 @@ extension Controller {
             nextPoll = .distantPast
             homeNext = .distantPast
         }
-        if demo, selected?.isAtom == true, let end = reportedHome?.offDate, end <= now {
+        if demo, selected?.isFan == false, let end = reportedHome?.offDate, end <= now {
             reported = try? preview.read()
             await send(.power(false), for: "preview")
             return
@@ -954,9 +970,9 @@ extension Controller {
     var canRememberHome: Bool { saved && production && !demo }
 
     private func restoreHomeIfNeeded(ticket: Int) async {
-        guard link == nil, !inUse, !demo, connectionReady, Date() >= homeLimitedUntil else { return }
+        guard selected?.isFan == false, link == nil, !inUse, !demo, connectionReady, Date() >= homeLimitedUntil else { return }
         if homeNeedsUnlock {
-            guard production, saved, selected?.isAtom == true else { return }
+            guard production, saved else { return }
             homeNeedsUnlock = false
             busy = true
             defer { if ticket == generation { busy = false } }
@@ -975,20 +991,34 @@ extension Controller {
         }
     }
 
+    // Match again after a switch or renewal, even if a previous heater was on
+    // this account. No control request is used to discover device capabilities.
+    private func matchHome(_ device: Heater, token: Session, ticket: Int) async throws -> (HomeLink, HomeState) {
+        let matched = try await confirmedRead(ticket: ticket) { try await homeAPI.match(device, session: token) }
+        let snapshot = try await confirmedRead(ticket: ticket) { try await homeAPI.read(matched) }
+        try checkConnection(ticket)
+        return (matched, snapshot)
+    }
+
+    private func renewHome(_ device: Heater, ticket: Int) async throws -> (HomeLink, HomeState) {
+        guard let homeRenewal else { throw CloudError.session }
+        let token = try await renew(homeRenewal, home: true, ticket: ticket)
+        let result = try await matchHome(device, token: token, ticket: ticket)
+        homeAccount = token
+        if canRememberHome, UserDefaults.standard.bool(forKey: "savedHome") {
+            await persistRenewal(token, in: homeStore)
+            try checkConnection(ticket)
+        }
+        return result
+    }
+
     private func readHome(_ matched: HomeLink, ticket: Int) async throws -> HomeState {
         do { return try await confirmedRead(ticket: ticket) { try await homeAPI.read(matched) } }
         catch CloudError.session {
-            guard let homeRenewal, let selected else { throw CloudError.session }
-            let token = try await renew(homeRenewal, home: true, ticket: ticket)
-            // Validate account membership again before accepting any state.
-            let replacement = try await homeAPI.match(selected, session: token)
-            try checkConnection(ticket)
+            guard let selected else { throw CloudError.session }
+            let (replacement, state) = try await renewHome(selected, ticket: ticket)
             link = replacement
-            if canRememberHome, UserDefaults.standard.bool(forKey: "savedHome") {
-                await persistRenewal(token, in: homeStore)
-            }
-            try checkConnection(ticket)
-            return try await homeAPI.read(replacement)
+            return state
         }
     }
 
@@ -1003,6 +1033,7 @@ extension Controller {
     func disconnectHome() {
         guard !inUse, !demo else { return }
         forgetHome()
+        homeAccount = nil
         homeRetryToken = nil
         homeRenewal = nil
         homeNeedsUnlock = false
@@ -1014,7 +1045,7 @@ extension Controller {
     }
 
     func connectHome(email: String = "", password: String = "", remember: Bool = false, autoRenew: Bool = false, savedToken: Session? = nil) async {
-        guard signedIn, !inUse, !demo, connectionReady, Date() >= homeLimitedUntil, let device = selected, device.model.uppercased() == "DR-HSH006S" else { return }
+        guard signedIn, !inUse, !demo, connectionReady, Date() >= homeLimitedUntil, let device = selected, !device.isFan, link == nil else { return }
         let ticket = generation
         busy = true
         homeError = nil
@@ -1028,10 +1059,14 @@ extension Controller {
             }
             guard ticket == generation else { return }
             homeRetryToken = token
-            let matched = try await confirmedRead(ticket: ticket) { try await homeAPI.match(device, session: token) }
-            try checkConnection(ticket)
-            let snapshot = try await readHome(matched, ticket: ticket)
-            try checkConnection(ticket)
+            let matched: HomeLink
+            let snapshot: HomeState
+            do {
+                (matched, snapshot) = try await matchHome(device, token: token, ticket: ticket)
+                homeAccount = token
+            } catch CloudError.session where savedToken != nil {
+                (matched, snapshot) = try await renewHome(device, ticket: ticket)
+            }
             homeRetryToken = nil
             homeNeedsUnlock = false
             homeUnlockFailed = false
@@ -1054,7 +1089,7 @@ extension Controller {
             guard connectionReady else { homeError = "Waiting for a connection."; return }
             if error as? CloudError == .incompatible {
                 homeRetryToken = nil
-                homeError = "This account didn’t list the same Atom 316S. Check the account in Dreo Home."
+                homeError = "Dreo Home didn’t list the same heater. Check that you used the account paired with this device."
             } else { homeFailure(error) }
         }
     }
@@ -1083,6 +1118,7 @@ extension Controller {
         reportedHome = nil
         if error as? CloudError == .session || error as? CloudError == .incompatible {
             homeError = "Reconnect Dreo Home in Device to restore extra controls."
+            homeAccount = nil
             homeRenewal = nil
             homeRetryToken = nil
             link = nil

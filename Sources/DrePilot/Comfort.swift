@@ -90,7 +90,9 @@ struct Comfort: View {
         let onboard = model.home?.timerOff != nil && model.localEnd == nil
         let running = (model.home?.timerOff ?? 0) > 0
         let anyTimer = running || model.localEnd != nil
-        let enabled = onboard ? model.canSend(.timer(minutes)) : model.canStartMacTimer
+        let range = onboard ? (model.home?.timerMinutes ?? HomeAction.minutes) : HomeAction.minutes
+        let duration = min(minutes, range.upperBound)
+        let enabled = onboard ? model.canSend(.timer(duration)) : model.canStartMacTimer
         let waiting = model.localEnd == nil && model.linked && model.currentHome(at: Date()) == nil
         if waiting {
             Label("Waiting for a current timer reading", systemImage: "clock.arrow.circlepath")
@@ -110,20 +112,20 @@ struct Comfort: View {
             }.disabled(model.localEnd == nil && !model.canSend(.timer(0)))
         } else {
             HStack {
-                Text("\(minutes) min").font(.system(size: 30, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
-                Stepper("Minutes", value: $minutes, in: HomeAction.minutes).labelsHidden()
+                Text("\(duration) min").font(.system(size: 30, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
+                Stepper("Minutes", value: Binding(get: { duration }, set: { minutes = $0 }), in: range).labelsHidden()
                 Spacer()
                 Menu("Presets") {
-                    ForEach([5, 10, 15, 30, 45, 60, 90, 120, 180, 240, 360, 480, 600], id: \.self) { m in
+                    ForEach([5, 10, 15, 30, 45, 60, 90, 120, 180, 240, 360, 480, 600].filter(range.contains), id: \.self) { m in
                         Button("\(m) min") { minutes = m }
                     }
                 }.fixedSize()
             }
-            Slider(value: Binding(get: { Double(minutes) }, set: { minutes = Int($0.rounded()) }),
-                   in: 1...719).accessibilityLabel("Timer minutes")
+            Slider(value: Binding(get: { Double(duration) }, set: { minutes = Int($0.rounded()) }),
+                   in: 1...Double(range.upperBound)).accessibilityLabel("Timer minutes")
             Button {
-                if onboard { model.requestHome(.timer(minutes), for: reading.device.id) }
-                else { model.startMacTimer(minutes) }
+                if onboard { model.requestHome(.timer(duration), for: reading.device.id) }
+                else { model.startMacTimer(duration) }
             } label: {
                 Label(onboard ? "Start heater timer" : "Start Mac timer", systemImage: "timer")
                     .frame(maxWidth: .infinity)

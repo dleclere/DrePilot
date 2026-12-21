@@ -16,17 +16,58 @@ public enum HomeAction: Equatable {
     }
 }
 
+// A list entry may have an empty controlsConf. A negative capability overrides
+// state (some devices still return placeholder values for disabled features).
+// A positive flag alone never supplies a missing reading or a command value.
+struct HomeProfile: Equatable {
+    let model: String
+    let disabled: Set<String>
+    let speedRange: ClosedRange<Int>?
+    let timerMinutes: ClosedRange<Int>
+
+    init(device: Heater, configuration: Object = [:]) {
+        model = device.model.uppercased()
+        speedRange = device.speedRange
+        let heater = configuration["hshConfig"] as? Object ?? [:]
+        func denied(_ key: String) -> Bool {
+            [heater, configuration].contains { config in
+                guard let value = config[key] else { return false }
+                return flag(value) != true
+            }
+        }
+        var excluded = Set<String>()
+        if denied("isSupportFanLevel") || denied("showFanTab") {
+            excluded.insert("coollevel")
+        }
+        if denied("isSupportTempOffset") { excluded.insert("tempoffset") }
+        if denied("isSupportWindowOpen") || denied("isSupportOpenWindow") { excluded.insert("winopenon") }
+        if denied("isSupportTimer") || denied("isSupportTimerOff") { excluded.insert("timeroff") }
+        if denied("isSupportPtc") { excluded.insert("ptcon") }
+        // Follow a shorter advertised timer without extending the app's existing limit.
+        let timer = (heater["timer"] ?? configuration["timer"]) as? Object
+        if let hour = number(timer?["maxHour"]).flatMap(Int.init(exactly:)), (0...23).contains(hour) {
+            timerMinutes = 1...min(HomeAction.minutes.upperBound, hour * 60 + 59)
+        } else {
+            timerMinutes = HomeAction.minutes
+        }
+        disabled = excluded
+    }
+}
+
 public struct HomeState {
     public let id: String
     public let time: Date
     let values: Object
-    let fanSupported: Bool
+    let profile: HomeProfile?
 
-    init(id: String, values: Object, fanSupported: Bool = true, time: Date = Date()) {
+    init(id: String, values: Object, profile: HomeProfile? = nil, time: Date = Date()) {
         self.id = id
-        self.values = values
-        self.fanSupported = fanSupported
+        self.values = values.filter { profile?.disabled.contains($0.key) != true }
+        self.profile = profile
         self.time = time
+    }
+    public func matches(_ device: Heater) -> Bool {
+        !device.isFan && device.id == id && (profile == nil || profile?.model == device.model.uppercased())
     }
     private func int(_ key: String) -> Int? { number(values[key]).flatMap(Int.init(exactly:)) }
     private func timer(_ key: String) -> Int? {
@@ -37,15 +78,31 @@ public struct HomeState {
     public var online: Bool { flag(values["connected"]) == true }
     public var power: Bool? { flag(values["poweron"]) }
     public var offset: Int? { int("tempoffset").flatMap { (-4...4).contains($0) ? $0 : nil } }
-    public var fan: Int? { int("coollevel").flatMap { (1...3).contains($0) ? $0 : nil } }
-    public var hasFan: Bool { fanSupported }
+    public var fan: Int? {
+        guard let speed = Heater.speed(values["coollevel"]),
+              profile?.speedRange?.contains(speed) != false else { return nil }
+        return speed
+    }
+    public var hasFan: Bool { fan != nil }
+    public var fanRange: ClosedRange<Int>? {
+        guard let fan else { return nil }
+        if let range = profile?.speedRange { return range }
+        // The three F buttons belong to the coolair protocol. A combination
+        // heater can report e.g. speed 5 without specifying its highest speed.
+        guard fan <= 3, int("mode") == nil else { return nil }
+        return 1...3
+    }
     public var window: Bool? { flag(values["winopenon"]) }
     public var detected: Bool? { flag(values["winopened"]) }
     public var element: Bool? { flag(values["ptcon"]) }
+    private var fanMode: Bool {
+        if let name = string(values["mode"])?.lowercased(), ["coolair", "fan_only", "fan"].contains(name) { return true }
+        return int("mode") == 2 && (values["coolmode"] != nil || values["htamode"] != nil)
+    }
     // Eco can remain powered on while its thermostat has paused the element.
     public var heating: Bool {
-        online && power == true && element == true && (cooldown ?? 0) == 0 && (fault ?? 0) == 0 &&
-            string(values["mode"])?.lowercased() != "coolair"
+        online && power == true && element == true && !fanMode &&
+            (values["cooldown"] == nil || cooldown == 0) && (values["wrong"] == nil || fault == 0)
     }
     public var schedule: Bool? { flag(values["scheon"]) }
     public var cooldown: Int? { int("cooldown") }
@@ -55,6 +112,7 @@ public struct HomeState {
     public var mcu: String? { string(values["mcu_firmware_version"]) }
     public var module: String? { string(values["module_firmware_version"]) }
     public var timerOff: Int? { timer("timeroff") }
+    public var timerMinutes: ClosedRange<Int> { profile?.timerMinutes ?? HomeAction.minutes }
     public var timerOn: Int? { timer("timeron") }
     public var offDate: Date? {
         guard let minutes = timerOff, minutes > 0, let map = values["timeroff"] as? Object,
@@ -63,8 +121,8 @@ public struct HomeState {
     }
 
     public func permits(_ action: HomeAction, reading: Reading, now: Date = Date()) -> Bool {
-        guard reading.device.id == id, reading.device.model.uppercased() == "DR-HSH006S",
-              online, reading.online, !reading.locked, flag(values["childlockon"]) != true,
+        guard matches(reading.device), online, reading.online, !reading.locked,
+              values["childlockon"] == nil || flag(values["childlockon"]) == false,
               let power, power == reading.on,
               (0...45).contains(now.timeIntervalSince(reading.time)),
               (0...45).contains(now.timeIntervalSince(time)) else { return false }
@@ -72,11 +130,10 @@ public struct HomeState {
         case .offset(let v): return offset != nil && v != offset && (-4...4).contains(v)
         case .window(let v): return window != nil && v != window
         case .fan(let v):
-            return fanSupported && power && reading.fanOnly && string(values["mode"]) == "coolair" &&
-                (1...3).contains(v) && v != fan
+            return power && reading.fanOnly && fanMode && fanRange?.contains(v) == true && v != fan
         case .timer(let v):
             guard let current = timerOff else { return false }
-            return power && (v == 0 ? current > 0 : current == 0 && HomeAction.minutes.contains(v))
+            return power && (v == 0 ? current > 0 : current == 0 && timerMinutes.contains(v))
         }
     }
 
@@ -85,13 +142,13 @@ public struct HomeState {
         switch action {
         case .offset(let v): return offset == v
         case .window(let v): return window == v
-        case .fan(let v): return fan == v && power == true && string(values["mode"]) == "coolair"
+        case .fan(let v): return fan == v && power == true && fanMode
         case .timer(let v): return timerOff == v
         }
     }
 
     public static func simulated(_ reading: Reading, previous: HomeState? = nil, change: HomeAction? = nil) -> HomeState {
-        var values: Object = previous?.values ?? [
+        var values: Object = (previous?.matches(reading.device) == true ? previous?.values : nil) ?? [
             "connected": true, "tempoffset": 0, "winopenon": true, "winopened": 0,
             "coollevel": 1, "timeroff": ["du": 0], "timeron": ["du": 0], "scheon": false,
             "cooldown": 0, "wrong": 0, "wifi_rssi": -48, "network_latency": 52]
@@ -101,14 +158,14 @@ public struct HomeState {
         values["mode"] = reading.fanOnly ? "coolair" : reading.eco ? "eco" : "hotair"
         values["ptcon"] = reading.on == true && !reading.fanOnly
         if reading.on == false { values["timeroff"] = ["du": 0] }
-        return HomeState(id: reading.device.id, values: values)
+        return HomeState(id: reading.device.id, values: values, profile: HomeProfile(device: reading.device))
     }
 }
 
 public struct HomeLink {
     let id: String
     let token: Session
-    let fanSupported: Bool
+    let profile: HomeProfile
 }
 
 extension HTTPS: Transport {
@@ -184,30 +241,46 @@ public struct HomeAPI {
     }
 
     public func match(_ device: Heater, session: Session) async throws -> HomeLink {
+        guard !device.isFan, device.model.uppercased() != "DREO",
+              !device.model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw CloudError.incompatible }
         let result = try await request("v2/user-device/device/list", region: session.region, session: session,
             query: ["acceptLanguage": "en", "method": "devices", "pageNo": "1", "pageSize": "100"])
-        guard device.model.uppercased() == "DR-HSH006S", let list = result["list"] as? [Object],
-              let entry = list.first(where: { string($0["sn"]) == device.id && string($0["model"])?.uppercased() == device.model.uppercased() })
+        guard let list = result["list"] as? [Object] else { throw CloudError.badData }
+        let serialKeys = ["sn", "deviceSn", "devicesn"]
+        let entries = list.filter { entry in serialKeys.contains { string(entry[$0]) == device.id } }
+        guard entries.count == 1, let entry = entries.first,
+              serialKeys.allSatisfy({ entry[$0] == nil || string(entry[$0]) == device.id }),
+              let model = string(entry["model"] ?? entry["deviceModel"]), model.uppercased() == device.model.uppercased(),
+              entry["deviceModel"] == nil || string(entry["deviceModel"])?.uppercased() == device.model.uppercased()
         else { throw CloudError.incompatible }
-        let config = entry["controlsConf"] as? Object
-        let fan = flag((config?["hshConfig"] as? Object)?["isSupportFanLevel"] ?? config?["isSupportFanLevel"])
-        return HomeLink(id: device.id, token: session, fanSupported: fan != false)
+        let profile = HomeProfile(device: device, configuration: entry["controlsConf"] as? Object ?? [:])
+        return HomeLink(id: device.id, token: session, profile: profile)
     }
 
     public func read(_ link: HomeLink) async throws -> HomeState {
         let data = try await request("user-device/device/state", region: link.token.region,
                                      session: link.token, query: ["deviceSn": link.id])
-        guard let mixed = data["mixed"] as? [String:Object], mixed["connected"]?["state"] != nil else { throw CloudError.badData }
+        guard let mixed = data["mixed"] as? Object else { throw CloudError.badData }
+        // One missing or malformed optional field must not discard unrelated readings.
+        let values = mixed.compactMapValues { ($0 as? Object)?["state"] }
+        guard flag(values["connected"]) != nil else { throw CloudError.badData }
         for key in ["deviceSn","devicesn","sn"] {
-            if let sn = string(data[key] ?? mixed[key]?["state"]), sn != link.id { throw CloudError.changed }
+            for value in [data[key], values[key]].compactMap({ $0 }) {
+                guard string(value) == link.id else { throw CloudError.changed }
+            }
         }
-        let values = mixed.compactMapValues { $0["state"] }
-        return HomeState(id: link.id, values: values, fanSupported: link.fanSupported)
+        for key in ["model", "deviceModel"] {
+            for value in [data[key], values[key]].compactMap({ $0 }) {
+                guard string(value)?.uppercased() == link.profile.model else { throw CloudError.changed }
+            }
+        }
+        return HomeState(id: link.id, values: values, profile: link.profile)
     }
 
     public func send(_ action: HomeAction, link: HomeLink, state: HomeState, reading: Reading) async throws {
         let now = Date()
-        guard state.id == link.id, state.permits(action, reading: reading, now: now) else { throw CloudError.changed }
+        guard state.id == link.id, state.profile == link.profile,
+              state.permits(action, reading: reading, now: now) else { throw CloudError.changed }
         var url = URLComponents()
         url.scheme = "wss"
         url.host = "wsb-" + Self.host(link.token.region) + ".dreo-tech.com"
